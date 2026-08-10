@@ -178,6 +178,8 @@ It's unlisted rather than admin-gated — no sign-in on a phone in a sacristy �
 
 The liturgical *titles* in the seed are independently cross-checked against `liturgical.js`, so those can be trusted; it's the chapter-and-verse citations that want a second pair of eyes.
 
+**Tracking.** The Ministry Schedule link carries UTM parameters so Google Analytics can attribute schedule visits to a particular week's email: `utm_source=email`, `utm_medium=email`, and `utm_campaign=weekly_YYMMDD` for that Sunday (Aug 2 2026 → `weekly_260802`). In GA4 these show up under Traffic acquisition, or Reports → Acquisition, where you can compare weeks. Only that link is tagged — GA runs on our own site, so it never sees a click through to USCCB or an external reflection video.
+
 Names in the email are shortened to first names ("Amy"). If two people share a first name they get a last initial instead ("John S", "John B"), and if even that would be ambiguous — two John S's — both fall back to their full names. That's judged against the whole roster rather than just who's serving that Sunday, so a given person always reads the same way week to week.
 
 Two things worth knowing. The role fields are editable but *not* saved — they're refreshed from the schedule every time you change dates, so if you type a name there by hand it's for that session only; the fix for a wrong name is the Schedule table. And the generated email is deliberately old-fashioned HTML (nested tables, inline styles) because that's what renders correctly in Outlook and Gmail — it looks dated in a code editor for good reason.
