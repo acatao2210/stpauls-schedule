@@ -1,4 +1,5 @@
 import { db } from "./firebase-config.js";
+import { track } from "./analytics.js";
 import {
   doc,
   getDoc,
@@ -110,13 +111,18 @@ function hideLoading() {
   if (loading) loading.hidden = true;
 }
 
-function setClosedMessage(message) {
+// `reason` is a fixed category string (never free text) so the values stay
+// groupable in GA — it distinguishes "we haven't opened a month yet" from
+// "something broke", which look identical to the visitor but mean very
+// different things to us.
+function setClosedMessage(message, reason = "unknown") {
   hideLoading();
   const closed = document.getElementById("closedCard");
   const closedText = document.getElementById("closedText");
   if (closedText) closedText.textContent = message;
   if (closed) closed.hidden = false;
   if (formCard) formCard.hidden = true;
+  track("form_unavailable", { reason });
 }
 
 function monthLabelFor(yearMonth) {
@@ -192,7 +198,8 @@ async function loadActiveMonth() {
   if (!configSnap.exists() || !configSnap.data().activeMonth) {
     console.warn("[form] No active month is set in config/site");
     setClosedMessage(
-      "The availability form isn't open right now. Please check back soon."
+      "The availability form isn't open right now. Please check back soon.",
+      "no_active_month"
     );
     return;
   }
@@ -209,7 +216,8 @@ async function loadActiveMonth() {
   if (!monthSnap.exists() || !Array.isArray(monthSnap.data().weeks) || !monthSnap.data().weeks.length) {
     console.warn(`[form] Month ${activeMonth} has no weeks set up`);
     setClosedMessage(
-      "The availability form isn't open right now. Please check back soon."
+      "The availability form isn't open right now. Please check back soon.",
+      "month_has_no_weeks"
     );
     return;
   }
@@ -345,11 +353,24 @@ form.addEventListener("submit", async (e) => {
     }
 
     console.log("[form] Submission complete, showing success state");
+
+    // Fired only after the response is safely in Firestore, so the count in
+    // GA can't overstate what was actually recorded. Deliberately carries no
+    // personal data (see analytics.js) — just which month, how many dates
+    // the person can serve, and how many were asked about, which is enough
+    // to see both response volume and how much coverage a month is getting.
+    track("submit_availability", {
+      month: activeMonth,
+      dates_available: Object.values(responseState).filter((s) => s === "yes").length,
+      dates_asked: weeks.length,
+    });
+
     successName.textContent = rawName;
     formCard.hidden = true;
     successCard.hidden = false;
   } catch (err) {
     console.error("[form] Submission failed:", err.message);
+    track("submit_failed", { month: activeMonth || "unknown" });
     formError.textContent = `Something went wrong submitting your response: ${err.message}`;
     formError.hidden = false;
   } finally {
@@ -373,6 +394,7 @@ submitAnotherBtn.addEventListener("click", () => {
 loadActiveMonth().catch((err) => {
   console.error("[form] Could not load the active month:", err.message);
   setClosedMessage(
-    "We couldn't load the availability form just now. Please refresh, or try again in a few minutes."
+    "We couldn't load the availability form just now. Please refresh, or try again in a few minutes.",
+    "load_failed"
   );
 });
