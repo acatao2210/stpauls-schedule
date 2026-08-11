@@ -145,9 +145,12 @@ Beyond pageviews, the availability form sends three custom events via `analytics
 
 | Event | When | Parameters |
 |---|---|---|
+| `form_started` | First real interaction — typing a name or ticking a date | `month`, `trigger` (`name` or `availability`) |
 | `submit_availability` | A response is safely written to Firestore | `month`, `dates_available`, `dates_asked` |
 | `submit_failed` | The write threw | `month` |
 | `form_unavailable` | Someone landed on a closed form | `reason` — `no_active_month`, `month_has_no_weeks`, or `load_failed` |
+
+`form_started` fires once per attempt, and resets if someone uses **Submit for someone else** — so two submissions in one session log two starts, keeping the ratio honest. Together with `submit_availability` it gives you a funnel: viewed → started → submitted. Someone who viewed but never started bounced on the copy; someone who started but never submitted hit friction. Those want opposite fixes, which pageviews alone can't distinguish. The `trigger` parameter also shows whether people work top-down from the name field or go straight to the dates.
 
 `submit_availability` fires only *after* the Firestore write succeeds, so the count can't overstate what was actually recorded. `form_unavailable` is the useful one for spotting a month you forgot to open — visitors arriving to a closed form look identical to you otherwise.
 

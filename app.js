@@ -125,6 +125,25 @@ function setClosedMessage(message, reason = "unknown") {
   track("form_unavailable", { reason });
 }
 
+// ---------------------------------------------------------------------------
+// "Started filling the form" — fired once on the first real interaction,
+// whether that's typing a name or ticking a date. Pairs with
+// submit_availability to give a funnel: someone who viewed but never
+// started bounced on the copy, someone who started but never submitted hit
+// friction. Those want opposite fixes, and pageviews alone can't tell them
+// apart.
+//
+// `trigger` records which came first, so it's also visible whether people
+// work top-down from the name field or go straight to the dates.
+// ---------------------------------------------------------------------------
+let formStarted = false;
+
+function markFormStarted(trigger) {
+  if (formStarted) return;
+  formStarted = true;
+  track("form_started", { month: activeMonth || "unknown", trigger });
+}
+
 function monthLabelFor(yearMonth) {
   const [y, m] = yearMonth.split("-").map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString("en-US", {
@@ -174,6 +193,7 @@ function buildDateRows() {
       btn.dataset.status = opt.status;
       btn.textContent = opt.text;
       btn.addEventListener("click", () => {
+        markFormStarted("availability");
         responseState[key] = opt.status;
         toggle.querySelectorAll(".status-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
@@ -233,6 +253,9 @@ async function loadActiveMonth() {
   }
 
   buildDateRows();
+  // Wired here rather than at module scope so it can't fire on a page where
+  // the form never opened (a closed month, a failed load).
+  nameInput.addEventListener("input", () => markFormStarted("name"));
   hideLoading();
   if (formCard) formCard.hidden = false;
 }
@@ -384,6 +407,10 @@ submitAnotherBtn.addEventListener("click", () => {
   form.reset();
   document.querySelectorAll(".status-btn.active").forEach((b) => b.classList.remove("active"));
   for (const key in responseState) responseState[key] = null;
+  // Filling the form again is a genuinely new attempt, so it should count as
+  // a new start — otherwise a session where someone submits for two people
+  // would log two submissions against one start and skew the funnel.
+  formStarted = false;
   successCard.hidden = true;
   formCard.hidden = false;
 });
