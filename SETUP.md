@@ -175,6 +175,8 @@ Two limits to keep in mind. You'll see email *clicks* but never *opens*, since n
 
 Link to it from the parish-facing footer on the availability form, or send people the URL directly (`schedule.html` off this site's root, same as `index.html`).
 
+The page shows the 12 most recent months and puts the rest behind a **Show older months** button at the bottom, which only appears when months are actually being withheld — at exactly 12 there's nothing older, so no button. Crucially, older months aren't *fetched* until you ask for them, so a visit costs at most 12 schedule reads no matter how many years have accumulated. Change `MONTHS_PER_PAGE` at the top of `schedule.js` to adjust.
+
 Same caveat as Pre-Cana: `published` controls what the page *displays*, not what's fetchable by someone querying Firestore directly — the whole `schedules/{month}` document (every date, published or not) is readable by anyone once the rules change above is live, since Firestore rules apply per-document, not per-field. If that's ever a real concern, unpublished assignments would need to move to a separate admin-only document.
 
 ## The Sunday checklist

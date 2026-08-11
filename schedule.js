@@ -212,6 +212,105 @@ function buildMonthGroup(month, weeks, scheduleDoc) {
   return group;
 }
 
+// How many months to show at once. Without a cap the page grew without
+// bound — every month ever published, rendered and fetched on every visit,
+// so a parish two years in would pay 25 Firestore reads to look at this
+// month. Older months are a click away instead.
+const MONTHS_PER_PAGE = 12;
+
+let allPublished = []; // [{ month, weeks }] newest-first, every published month
+let loaded = [];       // the subset actually fetched and rendered so far
+
+async function fetchScheduleDoc(month) {
+  try {
+    const snap = await withTimeout(
+      getDoc(doc(db, "schedules", month)),
+      10000,
+      `Schedule lookup for ${month}`
+    );
+    return snap.exists() ? snap.data() : null;
+  } catch (err) {
+    console.warn(`[schedule] Couldn't load assignments for ${month}:`, err.message);
+    return null;
+  }
+}
+
+// Pulls in the next page of months. Only these get their assignments
+// fetched — that's where the read saving actually comes from; capping the
+// render alone would still have cost a read per month.
+async function loadNextPage() {
+  const next = allPublished.slice(loaded.length, loaded.length + MONTHS_PER_PAGE);
+  if (!next.length) return;
+
+  const docs = await Promise.all(next.map(({ month }) => fetchScheduleDoc(month)));
+  next.forEach((entry, i) => loaded.push({ ...entry, scheduleDoc: docs[i] }));
+  console.log(`[schedule] Loaded ${loaded.length} of ${allPublished.length} month(s)`);
+}
+
+// Redraws everything loaded so far, rather than appending the new page.
+//
+// That's deliberate: how a name is shortened depends on every other name on
+// the page, so revealing older months can turn a lone "John" into "John S".
+// Appending would leave the months already on screen showing the old form,
+// with the same person written two ways on one page. A full redraw keeps
+// them consistent.
+function renderLoaded() {
+  const everyName = [];
+  for (const { scheduleDoc } of loaded) {
+    for (const day of Object.values(scheduleDoc || {})) {
+      for (const slots of Object.values(day || {})) {
+        if (Array.isArray(slots)) everyName.push(...slots.filter(Boolean));
+      }
+    }
+  }
+  displayNames = buildDisplayNames(everyName);
+
+  scheduleContent.innerHTML = "";
+  for (const { month, weeks, scheduleDoc } of loaded) {
+    scheduleContent.appendChild(buildMonthGroup(month, weeks, scheduleDoc));
+  }
+
+  renderShowOlder();
+  buildMonthNav(loaded.map((m) => m.month));
+}
+
+// Sits after the last month. Only rendered when months are actually being
+// withheld — if everything published already fits, there's nothing older to
+// show and a dead button would just raise the question.
+function renderShowOlder() {
+  const remaining = allPublished.length - loaded.length;
+  if (remaining <= 0) return;
+
+  const wrap = document.createElement("div");
+  wrap.className = "show-older-wrap";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "show-older-btn";
+  const next = Math.min(remaining, MONTHS_PER_PAGE);
+  btn.textContent = `Show ${next} older month${next === 1 ? "" : "s"}`;
+
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    btn.textContent = "Loading…";
+    // A full redraw can shift the page under the reader; pinning the scroll
+    // position keeps the button roughly where their eye already was.
+    const scrollY = window.scrollY;
+    try {
+      await loadNextPage();
+      renderLoaded();
+      window.scrollTo({ top: scrollY, behavior: "auto" });
+    } catch (err) {
+      console.error("[schedule] Couldn't load older months:", err.message);
+      btn.disabled = false;
+      btn.textContent = "Couldn't load — try again";
+    }
+  });
+
+  wrap.appendChild(btn);
+  scheduleContent.appendChild(wrap);
+}
+
 async function loadPublishedSchedule() {
   console.log("[schedule] Loading published weeks across all months");
 
@@ -226,65 +325,27 @@ async function loadPublishedSchedule() {
   // goes further back), but the weeks *within* each month stay in normal
   // first-to-last order — doc ID is "YYYY-MM", so a plain string sort works
   // for both, just reversed at the month level.
-  const publishedByMonth = [];
+  allPublished = [];
   monthsSnap.forEach((snap) => {
     const weeks = Array.isArray(snap.data().weeks) ? snap.data().weeks : [];
     const published = weeks
       .filter((w) => w.published)
       .sort((a, b) => a.date.localeCompare(b.date));
-    if (published.length) publishedByMonth.push({ month: snap.id, weeks: published });
+    if (published.length) allPublished.push({ month: snap.id, weeks: published });
   });
-  publishedByMonth.sort((a, b) => b.month.localeCompare(a.month));
+  allPublished.sort((a, b) => b.month.localeCompare(a.month));
 
   console.log(
-    `[schedule] Found ${publishedByMonth.length} month(s) with published weeks`
+    `[schedule] Found ${allPublished.length} month(s) with published weeks`
   );
 
-  if (!publishedByMonth.length) {
+  if (!allPublished.length) {
     showEmpty();
     return;
   }
 
-  // Fetch every month's assignments in parallel rather than one at a time —
-  // with several published months this was previously a chain of sequential
-  // round-trips (each waiting on the last), now they all fire at once.
-  const scheduleDocs = await Promise.all(
-    publishedByMonth.map(async ({ month }) => {
-      try {
-        const snap = await withTimeout(
-          getDoc(doc(db, "schedules", month)),
-          10000,
-          `Schedule lookup for ${month}`
-        );
-        return snap.exists() ? snap.data() : null;
-      } catch (err) {
-        console.warn(`[schedule] Couldn't load assignments for ${month}:`, err.message);
-        return null;
-      }
-    })
-  );
-
-  // Work out how to shorten names before rendering anything, since the
-  // answer for one person depends on every other name on the page — a lone
-  // "John" stays "John" only as long as no other John turns up in a later
-  // month.
-  const everyName = [];
-  for (const scheduleDoc of scheduleDocs) {
-    for (const day of Object.values(scheduleDoc || {})) {
-      for (const slots of Object.values(day || {})) {
-        if (Array.isArray(slots)) everyName.push(...slots.filter(Boolean));
-      }
-    }
-  }
-  displayNames = buildDisplayNames(everyName);
-  console.log(`[schedule] Built display names for ${displayNames.size} people`);
-
-  publishedByMonth.forEach(({ month, weeks }, i) => {
-    scheduleContent.appendChild(buildMonthGroup(month, weeks, scheduleDocs[i]));
-  });
-
-  buildMonthNav(publishedByMonth.map((m) => m.month));
-
+  await loadNextPage();
+  renderLoaded();
   hideLoading();
 }
 
@@ -293,6 +354,9 @@ async function loadPublishedSchedule() {
 // which doesn't translate to touch, and there's no room for it there
 // anyway. Only built when there's more than one month to jump between.
 function buildMonthNav(months) {
+  // Lives on <body>, not inside the content container, so a redraw has to
+  // clear the previous one explicitly or they'd stack up.
+  document.querySelector(".month-nav")?.remove();
   if (months.length < 2) return;
 
   const nav = document.createElement("nav");

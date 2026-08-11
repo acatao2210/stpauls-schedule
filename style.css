@@ -329,6 +329,36 @@ textarea { resize: vertical; }
   margin-bottom: 0;
 }
 
+/* Sits after the last month, only when older ones are being withheld. */
+.show-older-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.show-older-btn {
+  padding: 11px 22px;
+  border: 1px solid #DDD8CC;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--green);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.show-older-btn:hover {
+  border-color: var(--gold);
+  background: rgba(201, 168, 76, 0.07);
+}
+
+.show-older-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* ---------------------------------------------------------------------
    Month jump-nav (desktop only, revealed on hover near the right edge).
 --------------------------------------------------------------------- */
