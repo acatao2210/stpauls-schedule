@@ -154,3 +154,31 @@
   #statsTable th,
   #statsTable td { padding: 8px; font-size: 0.8rem; }
 }
+
+/* Coverage: how many slots were actually filled. Turns red only when
+   something went uncovered, so a clean month reads as unremarkable. */
+.coverage-line {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.coverage-line.is-short { color: var(--danger); }
+
+/* vs-expected. Only differences of a whole assignment or more are coloured
+   — a rota never lands exactly on its expected value, and tinting every
+   ±0.3 would turn the column into noise. */
+#statsTable td.is-under {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+#statsTable td.is-over {
+  color: var(--gold-text);
+  font-weight: 600;
+}
+
+/* Sortable headers are focusable now, so they need a visible focus ring. */
+#statsTable th.sortable:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}

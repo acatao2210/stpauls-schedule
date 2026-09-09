@@ -1,5 +1,5 @@
 import { app, db } from "./firebase-config.js";
-import { ROLE_LIST } from "./roles.js";
+import { ROLE_LIST, ROLE_SLOTS } from "./roles.js";
 import {
   getAuth,
   signInWithEmailAndPassword,
@@ -50,6 +50,8 @@ const statsView = document.getElementById("statsView");
 const rangeSelect = document.getElementById("rangeSelect");
 const refreshBtn = document.getElementById("refreshBtn");
 const summaryLine = document.getElementById("summaryLine");
+const coverageLine = document.getElementById("coverageLine");
+const exportBtn = document.getElementById("exportBtn");
 const warningLine = document.getElementById("warningLine");
 const statsError = document.getElementById("statsError");
 const tableCard = document.getElementById("tableCard");
@@ -159,25 +161,40 @@ async function loadResponses(months, isAllTime) {
 // everyone who offered to serve in it, which would read as unfairness that
 // never happened.
 // ---------------------------------------------------------------------------
-function computeStats({ roster, monthsInRange, weeksByMonth, schedules, responses }) {
+function computeStats({ roster, monthsInRange, schedules, responses }) {
   const stats = new Map(); // name -> record
 
-  const blank = (name, onRoster) => ({
+  const blank = (name, onRoster, qualified) => ({
     name,
     onRoster,
+    // Which roles this person can actually serve. Without this, a
+    // Collector-only volunteer shows "Lector 0" — visually identical to a
+    // lector being passed over every week, which is the opposite conclusion.
+    qualified,
     byRole: Object.fromEntries(ROLE_LIST.map((r) => [r, 0])),
     assignments: 0,
     saidYes: 0,
     saidNo: 0,
+    datesAsked: 0,       // dates put to them across the forms they returned
     schedulableYes: 0,   // yes-dates in months that actually have a schedule
     assignedWhenYes: 0,
     assignedWithoutYes: 0,
+    expected: 0,         // assignments an even split would have given them
     submissions: 0,
-    perMonth: new Map(), // month -> { submitted, yes, no, assignments{} }
+    perMonth: new Map(),
   });
 
+  // A roster entry with no roles recorded is treated as able to serve any of
+  // them — "unknown" shouldn't silently exclude someone from the fair-share
+  // maths and make them look neglected.
+  const rosterByName = new Map(roster.map((p) => [p.name, p]));
+  const qualifiedFor = (name) => {
+    const roles = rosterByName.get(name)?.roles;
+    return new Set(Array.isArray(roles) && roles.length ? roles : ROLE_LIST);
+  };
+
   const ensure = (name, onRoster = false) => {
-    if (!stats.has(name)) stats.set(name, blank(name, onRoster));
+    if (!stats.has(name)) stats.set(name, blank(name, onRoster, qualifiedFor(name)));
     const rec = stats.get(name);
     if (onRoster) rec.onRoster = true;
     return rec;
@@ -196,22 +213,41 @@ function computeStats({ roster, monthsInRange, weeksByMonth, schedules, response
         submitted: false,
         yes: 0,
         no: 0,
+        asked: 0,
         assignments: Object.fromEntries(ROLE_LIST.map((r) => [r, 0])),
       });
     }
     return rec.perMonth.get(month);
   };
 
-  // --- assignments ---------------------------------------------------------
-  // Tracked as name -> Set(dates) too, so the yes/assigned cross-check below
-  // can ask "was this person on that specific Sunday" cheaply.
+  // --- assignments + coverage ---------------------------------------------
+  // Coverage counts slots that were meant to be filled against ones that
+  // were. "Short a lector nine times this year" is the number that actually
+  // changes behaviour, and it was missing entirely.
   const assignedDates = new Map();
+  const coverage = {
+    intended: 0,
+    filled: 0,
+    byRole: Object.fromEntries(ROLE_LIST.map((r) => [r, { intended: 0, filled: 0 }])),
+    datesScheduled: 0,
+  };
+
   for (const month of monthsInRange) {
     const sched = schedules.get(month);
     if (!sched) continue;
     for (const [date, day] of Object.entries(sched)) {
+      coverage.datesScheduled += 1;
       for (const role of ROLE_LIST) {
         const slots = Array.isArray(day?.[role]) ? day[role] : [];
+        // Mirrors admin.js's slotCountFor: the intended count is the
+        // configured number, unless more people were actually slotted in.
+        const intended = Math.max(ROLE_SLOTS[role] || 1, slots.length);
+        const filled = slots.filter(Boolean).length;
+        coverage.intended += intended;
+        coverage.filled += filled;
+        coverage.byRole[role].intended += intended;
+        coverage.byRole[role].filled += filled;
+
         for (const name of slots.filter(Boolean)) {
           const rec = ensure(name);
           rec.byRole[role] += 1;
@@ -223,32 +259,43 @@ function computeStats({ roster, monthsInRange, weeksByMonth, schedules, response
       }
     }
   }
+  coverage.unfilled = coverage.intended - coverage.filled;
 
   // --- availability --------------------------------------------------------
   let unlinked = 0;
+  const yesByDate = new Map(); // date -> Set(names who offered)
+
   for (const resp of responses) {
     if (!monthSet.has(resp.month)) continue;
     if (!resp.linkedRosterName) {
       unlinked += 1;
       continue;
     }
-    const rec = ensure(resp.linkedRosterName);
+    const name = resp.linkedRosterName;
+    const rec = ensure(name);
     const entry = perMonthEntry(rec, resp.month);
-    // A month counts as "submitted" once, even if someone sent two forms.
     if (!entry.submitted) {
       entry.submitted = true;
       rec.submissions += 1;
     }
 
-    for (const item of resp.responses || []) {
+    const items = resp.responses || [];
+    // Denominator for the availability rate: the dates actually put to this
+    // person on the forms they returned. Using every date in the window
+    // instead would make anyone who joined recently, or who missed a month,
+    // look unavailable rather than absent — two different problems.
+    rec.datesAsked += items.length;
+    entry.asked += items.length;
+
+    for (const item of items) {
       if (item.status === "yes") {
         rec.saidYes += 1;
         entry.yes += 1;
+        if (!yesByDate.has(item.date)) yesByDate.set(item.date, new Set());
+        yesByDate.get(item.date).add(name);
         if (monthHasSchedule.get(resp.month)) {
           rec.schedulableYes += 1;
-          if (assignedDates.get(resp.linkedRosterName)?.has(item.date)) {
-            rec.assignedWhenYes += 1;
-          }
+          if (assignedDates.get(name)?.has(item.date)) rec.assignedWhenYes += 1;
         }
       } else if (item.status === "no") {
         rec.saidNo += 1;
@@ -257,27 +304,41 @@ function computeStats({ roster, monthsInRange, weeksByMonth, schedules, response
     }
   }
 
-  // --- assigned without having said yes ------------------------------------
-  // Either they were slotted in manually, or they never submitted that month.
-  // Worth surfacing: a high number means the schedule isn't really being
-  // driven by what people offered.
-  const yesDatesByName = new Map();
-  for (const resp of responses) {
-    if (!monthSet.has(resp.month) || !resp.linkedRosterName) continue;
-    if (!yesDatesByName.has(resp.linkedRosterName)) {
-      yesDatesByName.set(resp.linkedRosterName, new Set());
+  // --- expected share ------------------------------------------------------
+  // On each scheduled date, the slots for a role are split evenly among the
+  // people who were both qualified for it and available. Summing that gives
+  // what an unbiased scheduler would have handed each person, so actual minus
+  // expected reads directly as over- or under-use — rather than leaving the
+  // arithmetic to whoever is scanning twenty rows.
+  for (const month of monthsInRange) {
+    const sched = schedules.get(month);
+    if (!sched) continue;
+    for (const [date, day] of Object.entries(sched)) {
+      const offered = yesByDate.get(date);
+      if (!offered || !offered.size) continue;
+      for (const role of ROLE_LIST) {
+        const slots = Array.isArray(day?.[role]) ? day[role] : [];
+        const intended = Math.max(ROLE_SLOTS[role] || 1, slots.length);
+        const eligible = [...offered].filter((n) => stats.get(n)?.qualified.has(role));
+        if (!eligible.length) continue;
+        const share = intended / eligible.length;
+        for (const n of eligible) stats.get(n).expected += share;
+      }
     }
-    for (const item of resp.responses || []) {
-      if (item.status === "yes") yesDatesByName.get(resp.linkedRosterName).add(item.date);
-    }
-  }
-  for (const [name, dates] of assignedDates) {
-    const yes = yesDatesByName.get(name) || new Set();
-    const rec = stats.get(name);
-    for (const d of dates) if (!yes.has(d)) rec.assignedWithoutYes += 1;
   }
 
-  return { stats, unlinked, monthsOpen: monthsInRange.length };
+  // --- assigned without having offered -------------------------------------
+  // Either slotted in by hand, or they never submitted that month. A lot of
+  // these means the rota isn't really being driven by volunteered
+  // availability, which changes how you read every other number here.
+  for (const [name, dates] of assignedDates) {
+    const rec = stats.get(name);
+    for (const d of dates) {
+      if (!yesByDate.get(d)?.has(name)) rec.assignedWithoutYes += 1;
+    }
+  }
+
+  return { stats, unlinked, monthsOpen: monthsInRange.length, coverage };
 }
 
 // ---------------------------------------------------------------------------
@@ -289,17 +350,29 @@ const COLUMNS = [
   { key: "name", label: "Person", type: "text" },
   ...ROLE_LIST.map((role) => ({ key: `role:${role}`, label: role, type: "num" })),
   { key: "assignments", label: "Total", type: "num" },
-  { key: "saidYes", label: "Said yes", type: "num" },
+  { key: "expected", label: "Expected", type: "dec" },
+  { key: "diff", label: "vs expected", type: "diff" },
+  { key: "availabilityRate", label: "Offered", type: "pct" },
   { key: "selectionRate", label: "Picked when free", type: "pct" },
   { key: "submissionRate", label: "Forms in", type: "pct" },
 ];
 
-let sortKey = "assignments";
-let sortDesc = true;
+let sortKey = "diff";
+let sortDesc = false; // most under-used first — the question this page exists to answer
 
 function valueFor(rec, key, monthsOpen) {
   if (key === "name") return rec.name;
-  if (key.startsWith("role:")) return rec.byRole[key.slice(5)] || 0;
+  if (key.startsWith("role:")) {
+    const role = key.slice(5);
+    // Not qualified is a different thing from never picked, so it sorts and
+    // reads as absent rather than as a zero.
+    return rec.qualified.has(role) ? rec.byRole[role] || 0 : null;
+  }
+  if (key === "expected") return rec.expected || 0;
+  if (key === "diff") return rec.assignments - rec.expected;
+  if (key === "availabilityRate") {
+    return rec.datesAsked ? rec.saidYes / rec.datesAsked : null;
+  }
   if (key === "selectionRate") {
     return rec.schedulableYes ? rec.assignedWhenYes / rec.schedulableYes : null;
   }
@@ -309,8 +382,16 @@ function valueFor(rec, key, monthsOpen) {
   return rec[key] ?? 0;
 }
 
-function formatPct(v) {
-  return v === null ? "—" : `${Math.round(v * 100)}%`;
+function formatValue(v, type) {
+  if (v === null) return "—";
+  if (type === "pct") return `${Math.round(v * 100)}%`;
+  if (type === "dec") return v.toFixed(1);
+  if (type === "diff") {
+    const r = Math.round(v * 10) / 10;
+    if (Math.abs(r) < 0.05) return "0";
+    return (r > 0 ? "+" : "") + r.toFixed(1);
+  }
+  return String(v);
 }
 
 function renderTable() {
@@ -323,8 +404,8 @@ function renderTable() {
     if (typeof av === "string") {
       return sortDesc ? bv.localeCompare(av) : av.localeCompare(bv);
     }
-    // Nulls (no data to compute a rate from) always sort last rather than
-    // being treated as zero, which would look like a real bad score.
+    // Nulls mean "nothing to measure", not a bad score, so they sort last
+    // whichever direction the column is pointing.
     if (av === null && bv === null) return 0;
     if (av === null) return 1;
     if (bv === null) return -1;
@@ -335,20 +416,41 @@ function renderTable() {
   for (const col of COLUMNS) {
     const th = document.createElement("th");
     th.textContent = col.label;
+    th.scope = "col";
     th.className = "sortable" + (sortKey === col.key ? " is-sorted" : "");
+    // Sorting was mouse-only: a plain <th> with a click handler is neither
+    // focusable nor announced. tabindex + Enter/Space + aria-sort make the
+    // column controls usable by keyboard and screen reader.
+    th.tabIndex = 0;
+    th.setAttribute(
+      "aria-sort",
+      sortKey === col.key ? (sortDesc ? "descending" : "ascending") : "none"
+    );
     if (sortKey === col.key) {
       const caret = document.createElement("span");
       caret.className = "sort-caret";
       caret.textContent = sortDesc ? " ▾" : " ▴";
+      caret.setAttribute("aria-hidden", "true");
       th.appendChild(caret);
     }
-    th.addEventListener("click", () => {
+    const applySort = () => {
       if (sortKey === col.key) sortDesc = !sortDesc;
       else {
         sortKey = col.key;
         sortDesc = col.type !== "text";
       }
       renderTable();
+      // Focus is lost when the header row is rebuilt; put it back on the
+      // column just activated so keyboard users don't land at the top.
+      const idx = COLUMNS.indexOf(col);
+      statsHead.children[idx]?.focus();
+    };
+    th.addEventListener("click", applySort);
+    th.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        applySort();
+      }
     });
     statsHead.appendChild(th);
   }
@@ -356,7 +458,6 @@ function renderTable() {
   statsBody.innerHTML = "";
   for (const rec of rows) {
     const tr = document.createElement("tr");
-    tr.className = "stats-row";
 
     for (const col of COLUMNS) {
       const td = document.createElement("td");
@@ -375,12 +476,16 @@ function renderTable() {
           tag.textContent = "not on roster";
           td.appendChild(tag);
         }
-      } else if (col.type === "pct") {
-        td.textContent = formatPct(v);
-        td.className = "num" + (v === null ? " is-muted" : "");
       } else {
-        td.textContent = v;
-        td.className = "num" + (v === 0 ? " is-muted" : "");
+        td.textContent = formatValue(v, col.type);
+        td.className = "num";
+        if (v === null || v === 0) td.classList.add("is-muted");
+        if (col.type === "diff" && v !== null) {
+          // Only flag gaps worth acting on — a rota will never land exactly
+          // on the expected value, and colouring every ±0.3 would be noise.
+          if (v <= -1) td.classList.add("is-under");
+          else if (v >= 1) td.classList.add("is-over");
+        }
       }
       tr.appendChild(td);
     }
@@ -397,12 +502,27 @@ function showDetail(name) {
   detailName.textContent = name;
   detailBody.innerHTML = "";
 
+  const roles = document.createElement("p");
+  roles.className = "hint";
+  roles.textContent = `Serves as: ${[...rec.qualified].join(", ")}`;
+  detailBody.appendChild(roles);
+
   const summary = document.createElement("p");
   summary.className = "hint";
-  const rate = rec.schedulableYes ? Math.round((rec.assignedWhenYes / rec.schedulableYes) * 100) : null;
+  const rate = rec.schedulableYes
+    ? Math.round((rec.assignedWhenYes / rec.schedulableYes) * 100)
+    : null;
+  const diff = rec.assignments - rec.expected;
+  const diffText =
+    Math.abs(diff) < 0.5
+      ? "about what an even split would give them"
+      : diff > 0
+        ? `${diff.toFixed(1)} more than an even split would give them`
+        : `${Math.abs(diff).toFixed(1)} fewer than an even split would give them`;
+
   summary.textContent =
-    `Scheduled ${rec.assignments} time${rec.assignments === 1 ? "" : "s"}. ` +
-    `Offered ${rec.saidYes} date${rec.saidYes === 1 ? "" : "s"}, said no to ${rec.saidNo}. ` +
+    `Scheduled ${rec.assignments} time${rec.assignments === 1 ? "" : "s"} — ${diffText}. ` +
+    `Offered ${rec.saidYes} of ${rec.datesAsked} date${rec.datesAsked === 1 ? "" : "s"} put to them. ` +
     (rate === null
       ? "Not enough data to work out how often they're picked."
       : `Picked for ${rate}% of the dates they offered.`) +
@@ -418,6 +538,7 @@ function showDetail(name) {
   for (const label of ["Month", "Form", "Offered", "Declined", ...ROLE_LIST]) {
     const th = document.createElement("th");
     th.textContent = label;
+    th.scope = "col";
     hr.appendChild(th);
   }
   thead.appendChild(hr);
@@ -425,7 +546,7 @@ function showDetail(name) {
 
   const tbody = document.createElement("tbody");
   // Every month in range, not just ones they appear in — a month they
-  // skipped entirely is the most interesting row on this table.
+  // skipped entirely is the most informative row on this table.
   for (const month of current.monthsInRange) {
     const e = rec.perMonth.get(month);
     const tr = document.createElement("tr");
@@ -433,14 +554,17 @@ function showDetail(name) {
     const cells = [
       monthLabel(month),
       e?.submitted ? "✓" : "—",
-      e?.yes ?? 0,
+      e ? `${e.yes}/${e.asked}` : "—",
       e?.no ?? 0,
-      ...ROLE_LIST.map((r) => e?.assignments[r] ?? 0),
+      ...ROLE_LIST.map((r) => (rec.qualified.has(r) ? e?.assignments[r] ?? 0 : "—")),
     ];
     cells.forEach((val, i) => {
       const td = document.createElement("td");
       td.textContent = val;
-      if (i > 0) td.className = "num" + (val === 0 || val === "—" ? " is-muted" : "");
+      if (i > 0) {
+        td.className = "num";
+        if (val === 0 || val === "—" || val === "0/0") td.classList.add("is-muted");
+      }
       tr.appendChild(td);
     });
     tbody.appendChild(tr);
@@ -450,6 +574,40 @@ function showDetail(name) {
 
   detailCard.hidden = false;
   detailCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// Everything on screen, as a file you can take to a meeting.
+function exportCsv() {
+  const { stats, monthsOpen, monthsInRange } = current;
+  const header = COLUMNS.map((c) => c.label);
+  const lines = [header];
+
+  for (const rec of [...stats.values()].sort((a, b) => a.name.localeCompare(b.name))) {
+    lines.push(
+      COLUMNS.map((col) => {
+        const v = valueFor(rec, col.key, monthsOpen);
+        if (col.key === "name") return rec.name;
+        if (v === null) return "";
+        if (col.type === "pct") return Math.round(v * 100) / 100;
+        if (col.type === "dec" || col.type === "diff") return Math.round(v * 10) / 10;
+        return v;
+      })
+    );
+  }
+
+  // Quote everything and double any embedded quotes — names with commas
+  // would otherwise split into extra columns.
+  const csv = lines
+    .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+    .join("\n");
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `ministry-stats-${monthsInRange[0]}-to-${monthsInRange[monthsInRange.length - 1]}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 detailCloseBtn.addEventListener("click", () => { detailCard.hidden = true; });
@@ -510,20 +668,43 @@ async function run() {
     ]);
 
     const schedules = new Map(scheduleDocs);
-    const result = computeStats({ roster, monthsInRange, weeksByMonth, schedules, responses });
+    const result = computeStats({ roster, monthsInRange, schedules, responses });
     current = { ...result, monthsInRange };
 
     const scheduled = monthsInRange.filter((m) => schedules.get(m)).length;
+    const cov = result.coverage;
+    const covPct = cov.intended ? Math.round((cov.filled / cov.intended) * 100) : null;
+
     summaryLine.textContent =
       `${monthsInRange.length} month${monthsInRange.length === 1 ? "" : "s"} ` +
       `(${monthLabel(monthsInRange[0])} – ${monthLabel(monthsInRange[monthsInRange.length - 1])}), ` +
       `${scheduled} with a schedule · ${roster.length} on the roster · ` +
       `${responses.filter((r) => monthsInRange.includes(r.month)).length} submissions`;
 
+    // Coverage is the operational counterpart to per-person fairness: "we
+    // were short a lector nine times" is the line that changes behaviour.
+    if (cov.intended) {
+      const shortfalls = ROLE_LIST.filter((r) => cov.byRole[r].intended > cov.byRole[r].filled)
+        .map((r) => `${cov.byRole[r].intended - cov.byRole[r].filled} ${r}`)
+        .join(", ");
+      coverageLine.hidden = false;
+      coverageLine.textContent =
+        `Coverage: ${cov.filled} of ${cov.intended} slots filled across ${cov.datesScheduled} ` +
+        `scheduled date${cov.datesScheduled === 1 ? "" : "s"} (${covPct}%).` +
+        (cov.unfilled ? ` Short: ${shortfalls}.` : " Nothing left unfilled.");
+      coverageLine.classList.toggle("is-short", cov.unfilled > 0);
+    } else {
+      coverageLine.hidden = true;
+    }
+
     tableHint.textContent =
       "Click any column to sort, or a name for their month-by-month history. " +
-      "“Picked when free” is the share of offered dates they were actually scheduled for, " +
-      "counting only months that have a schedule. “Forms in” is how many of these months they submitted for.";
+      "“Expected” is what an even split among available, qualified people would have given them, " +
+      "so “vs expected” reads directly as over- or under-use. " +
+      "“Offered” is the share of dates put to them that they said yes to; " +
+      "“Picked when free” the share of those offers that turned into an assignment, " +
+      "counting only months that have a schedule. A dash means there's nothing to measure — " +
+      "usually a role they don't serve.";
 
     if (result.unlinked) {
       warningLine.hidden = false;
@@ -543,6 +724,8 @@ async function run() {
     refreshBtn.disabled = false;
   }
 }
+
+exportBtn.addEventListener("click", () => { if (current) exportCsv(); });
 
 rangeSelect.addEventListener("change", run);
 refreshBtn.addEventListener("click", run);

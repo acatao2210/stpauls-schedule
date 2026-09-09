@@ -145,17 +145,25 @@ One row per person over a chosen window (6 months, 12, or all time), sortable by
 
 | Column | Meaning |
 |---|---|
-| Lector / EM / Collector | Times scheduled in that role |
+| Lector / EM / Collector | Times scheduled in that role, or `—` if they don't serve it |
 | Total | Times scheduled overall |
-| Said yes | Dates they offered to serve |
+| Expected | Assignments an even split among available, qualified people would have given them |
+| vs expected | Actual minus expected — negative means under-used |
+| Offered | Share of dates put to them that they said yes to |
 | Picked when free | Share of offered dates they were actually scheduled for |
 | Forms in | How many of the months in range they submitted a form for |
 
-Click a name for their month-by-month history — every month in range, including ones they skipped entirely, which is usually the most informative row.
+Sorted by **vs expected** ascending by default, so the most under-used person is the top row. Click any column to re-sort (keyboard-accessible — tab to a header and press Enter). Click a name for their month-by-month history, including months they skipped, which is usually the most informative row. **Export CSV** dumps the visible table for a ministry meeting.
 
-**How "picked when free" is calculated, and why it matters.** The denominator is *offered dates in months that actually have a schedule*, not simply offered dates. A month nobody got round to assigning would otherwise punish everyone who offered to serve in it, showing as unfairness that never happened. So someone who offered four dates across two months, only one of which was scheduled, is measured against the two dates that were really up for grabs.
+**"Expected" is the column that does the work.** On each scheduled date, the slots for a role are split evenly among everyone who was both qualified for it and available. Summing that across the window gives what an unbiased scheduler would have handed each person, so "vs expected" reads directly as over- or under-use rather than leaving you to do the arithmetic across twenty rows. Only differences of a whole assignment or more are coloured — a real rota never lands exactly on its expected value.
 
-A consistently low percentage next to a high "said yes" is the thing to look for: someone volunteering regularly and rarely being picked. A dash means there's nothing to measure yet.
+**Roles are respected.** Someone who only ever serves as Collector shows `—` in the Lector column, not `0`, and is excluded from the fair-share maths for roles they don't serve. Without this a Collector-only volunteer looked identical to a lector being passed over every week. A roster entry with no roles recorded is treated as able to serve anything, since "unknown" shouldn't quietly exclude someone.
+
+**"Picked when free" counts only months that have a schedule.** A month nobody got round to assigning would otherwise punish everyone who offered to serve in it, showing as unfairness that never happened.
+
+**"Offered" is measured against the forms they returned**, not every date in the window — otherwise someone who joined recently, or missed a month, would look unavailable rather than absent. Those are different problems, and "Forms in" is the column for the second one.
+
+**Coverage** sits under the summary: how many slots were filled out of how many were meant to be, and which roles fell short. "Short: 9 Lector" is usually the line that changes what you do next.
 
 Two things that will skew the numbers if you ignore them. **Unlinked submissions can't be attributed** — availability is only counted when a submission has been linked to a roster name on the admin page, and the page warns you with a count when any in range are unlinked. And someone **scheduled without having offered** (a manual fill, or a month they never submitted for) shows in their detail panel; a lot of those means the schedule isn't really being driven by what people volunteered.
 
