@@ -6,6 +6,7 @@
 // all (only admin.js needs it), so it's built here from the shared `app`.
 import { app, db } from "./firebase-config.js";
 import { buildWeeksForMonth, usccbUrl } from "./liturgical.js";
+import { ROLE_LIST, ROLE_SLOTS, ROTATION_EXEMPT_ROLES } from "./roles.js";
 import {
   getAuth,
   signInWithEmailAndPassword,
@@ -1088,21 +1089,7 @@ function renderSummary(items) {
 // ---------------------------------------------------------------------------
 // Weekly roster summary — "who do I have, per role, per Sunday"
 // ---------------------------------------------------------------------------
-const ROLE_LIST = ["Lector", "Extraordinary Minister", "Collector"];
-
-// How many people are needed per role for a single Sunday Mass. Used by
-// both the weekly summary (implicitly) and the schedule builder below.
-// Adjust these numbers if your Mass staffing needs change.
-const ROLE_SLOTS = {
-  Lector: 2,
-  "Extraordinary Minister": 2,
-  Collector: 1,
-};
-
-// Roles exempt from the "don't repeat the same person on back-to-back
-// Sundays" fairness rule during auto-assign. Collector is exempt to match
-// how this parish's other scheduling tools treat it.
-const ROTATION_EXEMPT_ROLES = new Set(["Collector"]);
+// Role configuration now lives in roles.js — see the import at the top.
 
 function pad2(n) {
   return String(n).padStart(2, "0");

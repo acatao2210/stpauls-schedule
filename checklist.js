@@ -1,5 +1,6 @@
 import { db } from "./firebase-config.js";
 import { buildDisplayNames, displayName } from "./names.js";
+import { ROLE_LIST } from "./roles.js";
 import {
   collection,
   getDocs,
@@ -22,7 +23,6 @@ import {
 // lose them and next Sunday starts clean. Nothing is written to Firestore:
 // this is a personal working list, not a record anyone else needs to see.
 // ---------------------------------------------------------------------------
-const ROLE_LIST = ["Lector", "Extraordinary Minister", "Collector"];
 
 // Grouped so the list reads in roughly the order you'd walk through it.
 const FIXED_SECTIONS = [

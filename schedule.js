@@ -1,6 +1,7 @@
 import { db } from "./firebase-config.js";
 import { liturgicalColor, parseIsoDate } from "./liturgical.js";
 import { buildDisplayNames, displayName } from "./names.js";
+import { ROLE_LIST } from "./roles.js";
 import {
   collection,
   getDocs,
@@ -15,11 +16,7 @@ import {
 // "Published" in the Schedule section of the admin page (a `published` flag
 // on that week's entry in months/{month}.weeks). Unpublished weeks, and
 // months with no published weeks at all, are simply skipped.
-//
-// Keep ROLE_LIST in sync with admin.js's copy — it controls both what's
-// assigned there and what's displayed here.
 // ---------------------------------------------------------------------------
-const ROLE_LIST = ["Lector", "Extraordinary Minister", "Collector"];
 
 const loadingCard = document.getElementById("loadingCard");
 const emptyCard = document.getElementById("emptyCard");
