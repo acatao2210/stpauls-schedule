@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ministry Stats — Admin</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="admin.css" />
+<link rel="stylesheet" href="stats.css" />
+</head>
+<body>
+
+<div class="admin-page">
+
+  <!-- ================= LOGIN ================= -->
+  <div class="card login-card" id="loginCard">
+    <h1 class="admin-title">Admin sign-in</h1>
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" required />
+      </div>
+      <button type="submit" id="loginBtn" class="submit-btn">Sign in</button>
+      <p id="loginError" class="form-error" hidden></p>
+    </form>
+    <div class="login-divider"><span>or</span></div>
+    <button id="googleSignInBtn" class="submit-btn secondary">Sign in with Google</button>
+  </div>
+
+  <!-- ================= STATS ================= -->
+  <div id="statsView" hidden>
+    <div class="admin-header">
+      <h1 class="admin-title">Ministry Stats</h1>
+      <div class="admin-header-actions">
+        <a href="admin.html" class="submit-btn secondary small">&larr; Admin</a>
+      </div>
+    </div>
+
+    <div class="card controls-card">
+      <div class="controls-row">
+        <div class="field compact">
+          <label for="rangeSelect">Range</label>
+          <select id="rangeSelect">
+            <option value="6">Last 6 months</option>
+            <option value="12" selected>Last 12 months</option>
+            <option value="all">All time</option>
+          </select>
+        </div>
+        <button id="refreshBtn" class="submit-btn small">Refresh</button>
+      </div>
+      <p id="summaryLine" class="hint"></p>
+      <p id="warningLine" class="hint stats-warning" hidden></p>
+      <p id="statsError" class="form-error" hidden></p>
+    </div>
+
+    <div class="card" id="tableCard" hidden>
+      <p class="hint" id="tableHint"></p>
+      <div class="table-scroll">
+        <table id="statsTable">
+          <thead>
+            <tr id="statsHead"><!-- populated by stats.js --></tr>
+          </thead>
+          <tbody id="statsBody"><!-- populated by stats.js --></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="detailCard" hidden>
+      <div class="detail-header">
+        <h2 class="detail-title" id="detailName"></h2>
+        <button type="button" id="detailCloseBtn" class="detail-close">Close</button>
+      </div>
+      <div id="detailBody"><!-- populated by stats.js --></div>
+    </div>
+  </div>
+
+</div>
+
+<script type="module" src="stats.js"></script>
+</body>
+</html>

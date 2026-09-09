@@ -1,0 +1,156 @@
+/* ---------------------------------------------------------------------------
+   Ministry stats (stats.html). Loaded after style.css and admin.css, which
+   supply the palette, login card and table shell.
+--------------------------------------------------------------------------- */
+
+/* Guards against a class rule with an explicit display beating the browser's
+   bare [hidden] rule — the trap that silently broke sign-in on email.html. */
+[hidden] { display: none !important; }
+
+#statsTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#statsTable th {
+  text-align: left;
+  background: var(--parchment-dark);
+  color: var(--green);
+  padding: 9px 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  border-bottom: 1px solid #E4DDC9;
+}
+
+#statsTable th.sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+#statsTable th.sortable:hover { background: #DBD3BE; }
+#statsTable th.is-sorted { color: var(--gold-text); }
+
+.sort-caret { font-size: 0.7rem; }
+
+#statsTable td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #F0EDE3;
+  font-size: 0.88rem;
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+#statsTable tr:last-child td { border-bottom: none; }
+#statsTable tbody tr:hover td { background: rgba(26, 59, 40, 0.03); }
+
+/* Numeric columns right-align so magnitudes line up and an outlier is
+   visible by shape rather than by reading every figure. */
+#statsTable td.num { text-align: right; font-variant-numeric: tabular-nums; }
+#statsTable th:not(:first-child) { text-align: right; }
+
+/* Zeroes and unavailable rates recede — they're the visual background
+   against which the numbers that matter should stand out. */
+#statsTable td.is-muted { color: #B4AFA0; }
+
+.name-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+  text-align: left;
+}
+
+.name-btn:hover { text-decoration: underline; }
+
+.off-roster-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(179, 67, 43, 0.1);
+  color: var(--danger);
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.stats-warning {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+/* ---------------- Per-person detail ---------------- */
+
+.detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.detail-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: var(--green);
+  margin: 0;
+}
+
+.detail-close {
+  border: 1px solid #DDD8CC;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.detail-close:hover { border-color: var(--muted); color: var(--ink); }
+
+.detail-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+
+.detail-table th {
+  text-align: right;
+  padding: 7px 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  border-bottom: 1px solid #E4DDC9;
+  white-space: nowrap;
+}
+
+.detail-table th:first-child { text-align: left; }
+
+.detail-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #F0EDE3;
+  font-size: 0.85rem;
+}
+
+.detail-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.detail-table td.is-muted { color: #B4AFA0; }
+.detail-table tr:last-child td { border-bottom: none; }
+
+@media (max-width: 640px) {
+  #statsTable th,
+  #statsTable td { padding: 8px; font-size: 0.8rem; }
+}
