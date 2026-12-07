@@ -747,3 +747,36 @@
   color: var(--maybe);
   font-weight: 600;
 }
+
+/* ---------------- Per-date roles (Triduum) ---------------- */
+
+.roles-cell { white-space: nowrap; }
+
+.roles-select {
+  width: auto;
+  min-width: 128px;
+  padding: 5px 8px;
+  font-size: 0.8rem;
+  min-height: 0;
+}
+
+/* Spelled-out role list under the picker, so a custom day's set is visible
+   without opening anything. */
+.roles-summary {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--gold-text);
+  white-space: normal;
+  max-width: 200px;
+}
+
+/* A role that doesn't apply to this date — no collection on Good Friday.
+   Shown as struck-through rather than an empty dropdown that would let you
+   assign someone to a role the liturgy doesn't have. */
+#scheduleTable td.slot-na {
+  text-align: center;
+  color: #CFCABA;
+  font-size: 0.9rem;
+}

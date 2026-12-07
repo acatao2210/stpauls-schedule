@@ -1,4 +1,4 @@
-import { ROLE_LIST, ROLE_SLOTS } from "./roles.js";
+import { ROLE_LIST, ROLE_SLOTS, rolesForWeek, roleNamesForWeek } from "./roles.js";
 
 // ---------------------------------------------------------------------------
 // Metrics
@@ -9,7 +9,15 @@ import { ROLE_LIST, ROLE_SLOTS } from "./roles.js";
 // everyone who offered to serve in it, which would read as unfairness that
 // never happened.
 // ---------------------------------------------------------------------------
-export function computeStats({ roster, monthsInRange, schedules, responses }) {
+export function computeStats({ roster, monthsInRange, weeksByMonth, schedules, responses }) {
+  // Per-date roles: a Triduum liturgy has its own set, so the role a person
+  // served in may not be one of the standard three. weeksByMonth is optional
+  // — without it every date falls back to the standard roles, which is what
+  // happens for callers that don't track weeks.
+  const weekFor = (date) => {
+    const weeks = weeksByMonth?.get?.(date.slice(0, 7));
+    return (Array.isArray(weeks) ? weeks.find((w) => w.date === date) : null) || {};
+  };
   const stats = new Map(); // name -> record
 
   const blank = (name, onRoster, qualified) => ({
@@ -19,6 +27,7 @@ export function computeStats({ roster, monthsInRange, schedules, responses }) {
     // Collector-only volunteer shows "Lector 0" — visually identical to a
     // lector being passed over every week, which is the opposite conclusion.
     qualified,
+    // Seeded with the standard roles; custom ones are added on first sight.
     byRole: Object.fromEntries(ROLE_LIST.map((r) => [r, 0])),
     assignments: 0,
     saidYes: 0,
@@ -85,11 +94,25 @@ export function computeStats({ roster, monthsInRange, schedules, responses }) {
     if (!sched) continue;
     for (const [date, day] of Object.entries(sched)) {
       coverage.datesScheduled += 1;
-      for (const role of ROLE_LIST) {
+      // The week's own roles, plus any role the stored data actually uses.
+      // Without the second half, an assignment under a role the week no
+      // longer declares — a changed template, or a missing weeksByMonth —
+      // would vanish from the stats entirely rather than being counted.
+      const declared = rolesForWeek(weekFor(date));
+      const declaredNames = new Set(declared.map((r) => r.name));
+      const dayRoles = [
+        ...declared,
+        ...Object.keys(day || {})
+          .filter((r) => !declaredNames.has(r) && Array.isArray(day[r]))
+          .map((r) => ({ name: r, slots: day[r].length })),
+      ];
+
+      for (const { name: role, slots: needed } of dayRoles) {
         const slots = Array.isArray(day?.[role]) ? day[role] : [];
-        // Mirrors admin.js's slotCountFor: the intended count is the
-        // configured number, unless more people were actually slotted in.
-        const intended = Math.max(ROLE_SLOTS[role] || 1, slots.length);
+        // Intended is what the liturgy calls for, unless more people were
+        // actually slotted in.
+        const intended = Math.max(needed, slots.length);
+        if (!(role in coverage.byRole)) coverage.byRole[role] = { intended: 0, filled: 0 };
         const filled = slots.filter(Boolean).length;
         coverage.intended += intended;
         coverage.filled += filled;
@@ -98,9 +121,12 @@ export function computeStats({ roster, monthsInRange, schedules, responses }) {
 
         for (const name of slots.filter(Boolean)) {
           const rec = ensure(name);
+          if (!(role in rec.byRole)) rec.byRole[role] = 0;
           rec.byRole[role] += 1;
           rec.assignments += 1;
-          perMonthEntry(rec, month).assignments[role] += 1;
+          const pm = perMonthEntry(rec, month);
+          if (!(role in pm.assignments)) pm.assignments[role] = 0;
+          pm.assignments[role] += 1;
           if (!assignedDates.has(name)) assignedDates.set(name, new Set());
           assignedDates.get(name).add(date);
         }
@@ -164,9 +190,13 @@ export function computeStats({ roster, monthsInRange, schedules, responses }) {
     for (const [date, day] of Object.entries(sched)) {
       const offered = yesByDate.get(date);
       if (!offered || !offered.size) continue;
-      for (const role of ROLE_LIST) {
+      for (const { name: role, slots: needed } of rolesForWeek(weekFor(date))) {
         const slots = Array.isArray(day?.[role]) ? day[role] : [];
-        const intended = Math.max(ROLE_SLOTS[role] || 1, slots.length);
+        const intended = Math.max(needed, slots.length);
+        // Nobody's roster entry lists "Candle Bearer", so a one-off role has
+        // no qualification data and is left out of the fair-share maths
+        // rather than being split among everyone who happened to be free.
+        if (!ROLE_LIST.includes(role)) continue;
         const eligible = [...offered].filter((n) => stats.get(n)?.qualified.has(role));
         if (!eligible.length) continue;
         const share = intended / eligible.length;

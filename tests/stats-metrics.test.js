@@ -290,3 +290,79 @@ describe("degenerate inputs", () => {
     assert.ok(coverage.intended > 0);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Per-date roles. A Triduum liturgy has its own role set, which must be
+// counted without disturbing the standard dates in the same month.
+// ---------------------------------------------------------------------------
+describe("custom roles (Triduum)", () => {
+  const vigil = () => ({
+    roster: [
+      { name: "Amy Chen", roles: ["Lector"] },
+      { name: "Bart Reed", roles: ["Extraordinary Minister"] },
+    ],
+    monthsInRange: ["2027-03"],
+    weeksByMonth: new Map([["2027-03", [
+      { date: "2027-03-28" },  // standard Sunday
+      { date: "2027-03-27", roles: [
+        { name: "Lector", slots: 3 },
+        { name: "Candle Bearer", slots: 2 },
+      ] },
+    ]]]),
+    schedules: new Map([["2027-03", {
+      "2027-03-28": { Lector: ["Amy Chen", null], "Extraordinary Minister": ["Bart Reed"], Collector: [] },
+      "2027-03-27": { Lector: ["Amy Chen", null, null], "Candle Bearer": ["Bart Reed", null] },
+    }]]),
+    responses: [
+      { month: "2027-03", linkedRosterName: "Amy Chen", responses: [
+        { date: "2027-03-27", status: "yes" }, { date: "2027-03-28", status: "yes" }] },
+      { month: "2027-03", linkedRosterName: "Bart Reed", responses: [
+        { date: "2027-03-27", status: "yes" }, { date: "2027-03-28", status: "yes" }] },
+    ],
+  });
+
+  test("counts assignments in a role outside the standard three", () => {
+    const { stats } = computeStats(vigil());
+    assert.equal(stats.get("Bart Reed").byRole["Candle Bearer"], 1);
+  });
+
+  test("coverage includes the custom role's slots", () => {
+    const { coverage } = computeStats(vigil());
+    // Vigil: Lector 3 + Candle Bearer 2 = 5
+    // Sunday: Lector 2 + EM 2 + Collector 1 = 5
+    assert.equal(coverage.intended, 10);
+    assert.deepEqual(coverage.byRole["Candle Bearer"], { intended: 2, filled: 1 });
+    // The Vigil's 3 lector slots are counted, not the standard 2.
+    assert.equal(coverage.byRole["Lector"].intended, 5, "3 at the Vigil + 2 on Sunday");
+  });
+
+  test("a role the custom day drops isn't counted for that day", () => {
+    const { coverage } = computeStats(vigil());
+    // Only the ordinary Sunday has a Collector.
+    assert.equal(coverage.byRole["Collector"].intended, 1);
+  });
+
+  test("one-off roles are excluded from the fair-share maths", () => {
+    // Nobody's roster lists "Candle Bearer", so there's no qualification
+    // data — splitting it among everyone who was free would invent a
+    // shortfall that doesn't mean anything.
+    const { stats } = computeStats(vigil());
+    const bart = stats.get("Bart Reed");
+    assert.ok(bart.byRole["Candle Bearer"] > 0, "still counted as an assignment");
+    // Bart's expectation comes only from Extraordinary Minister on the
+    // ordinary Sunday, not from Candle Bearer.
+    assert.ok(bart.expected > 0 && bart.expected <= 2, `unexpected expectation ${bart.expected}`);
+  });
+
+  test("falls back to standard roles when weeksByMonth isn't supplied", () => {
+    const input = vigil();
+    delete input.weeksByMonth;
+    const { coverage } = computeStats(input);
+    // Every date treated as standard: 2 x (2+2+1) = 10, coincidentally the
+    // same total — what matters is that it doesn't throw and Candle Bearer
+    // assignments are still counted.
+    assert.ok(coverage.intended > 0);
+    const { stats } = computeStats(input);
+    assert.equal(stats.get("Bart Reed").byRole["Candle Bearer"], 1);
+  });
+});

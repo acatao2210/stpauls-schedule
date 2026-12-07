@@ -1,0 +1,50 @@
+{
+  "_comment": "Reusable role sets for liturgies that don't use the standard three. Imported via 'Import role templates' in the Availability month card, which writes each one to Firestore's roleTemplates collection. Applying a template to a date SNAPSHOTS these roles onto that week, so editing a template later never rewrites a liturgy that has already happened. Slot counts are how many people that liturgy needs in the role. Edit this file and re-import to change a template, or edit the roleTemplates collection directly in the Firebase console. NOTE: the role names and counts below are a starting point drawn from the usual shape of these liturgies — check them against how St. Paul's actually celebrates the Triduum before relying on them.",
+  "templates": {
+    "holy-thursday": {
+      "name": "Holy Thursday",
+      "roles": [
+        { "name": "Lector", "slots": 2 },
+        { "name": "Extraordinary Minister", "slots": 4 },
+        { "name": "Collector", "slots": 2 },
+        { "name": "Foot Washing", "slots": 12 },
+        { "name": "Procession of Oils", "slots": 3 },
+        { "name": "Altar Server", "slots": 4 }
+      ]
+    },
+    "good-friday": {
+      "name": "Good Friday",
+      "roles": [
+        { "name": "Lector", "slots": 2 },
+        { "name": "Passion Narrator", "slots": 1 },
+        { "name": "Passion Speaker", "slots": 2 },
+        { "name": "Intercession Reader", "slots": 2 },
+        { "name": "Cross Bearer", "slots": 2 },
+        { "name": "Extraordinary Minister", "slots": 4 },
+        { "name": "Altar Server", "slots": 4 }
+      ]
+    },
+    "easter-vigil": {
+      "name": "Easter Vigil",
+      "roles": [
+        { "name": "Lector", "slots": 7 },
+        { "name": "Exsultet Cantor", "slots": 1 },
+        { "name": "Candle Bearer", "slots": 4 },
+        { "name": "Thurifer", "slots": 1 },
+        { "name": "Extraordinary Minister", "slots": 6 },
+        { "name": "Collector", "slots": 2 },
+        { "name": "Altar Server", "slots": 6 }
+      ]
+    },
+    "christmas-vigil": {
+      "name": "Christmas Vigil",
+      "roles": [
+        { "name": "Lector", "slots": 2 },
+        { "name": "Extraordinary Minister", "slots": 6 },
+        { "name": "Collector", "slots": 3 },
+        { "name": "Gift Bearer", "slots": 2 },
+        { "name": "Altar Server", "slots": 4 }
+      ]
+    }
+  }
+}

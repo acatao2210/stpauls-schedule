@@ -495,7 +495,7 @@ async function run() {
     ]);
 
     const schedules = new Map(scheduleDocs);
-    const result = computeStats({ roster, monthsInRange, schedules, responses });
+    const result = computeStats({ roster, monthsInRange, weeksByMonth, schedules, responses });
     current = { ...result, monthsInRange };
 
     const scheduled = monthsInRange.filter((m) => schedules.get(m)).length;

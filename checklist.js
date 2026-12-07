@@ -1,6 +1,6 @@
 import { db } from "./firebase-config.js";
 import { buildDisplayNames, displayName } from "./names.js";
-import { ROLE_LIST } from "./roles.js";
+import { rolesForWeek } from "./roles.js";
 import {
   collection,
   getDocs,
@@ -119,8 +119,15 @@ function peopleItemsFor(date) {
   const day = schedulesByMonth.get(month)?.[date] || {};
   const items = [];
 
-  for (const role of ROLE_LIST) {
-    const slots = Array.isArray(day[role]) ? day[role] : [];
+  // Roles come from the week itself, so a Triduum liturgy shows its own
+  // set (seven readers at the Vigil, no collection on Good Friday) rather
+  // than the standard three.
+  for (const { name: role, slots: needed } of rolesForWeek(weeksByDate.get(date))) {
+    const stored = Array.isArray(day[role]) ? day[role] : [];
+    // Pad to the number the day actually calls for, so an unfilled slot
+    // shows as a gap instead of simply not appearing.
+    const slots = stored.slice();
+    while (slots.length < needed) slots.push(null);
     const filled = slots.filter(Boolean);
 
     if (role === "Lector") {

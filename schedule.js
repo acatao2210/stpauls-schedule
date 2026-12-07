@@ -1,7 +1,7 @@
 import { db } from "./firebase-config.js";
 import { liturgicalColor, parseIsoDate } from "./liturgical.js";
 import { buildDisplayNames, displayName } from "./names.js";
-import { ROLE_LIST } from "./roles.js";
+import { ROLE_LIST, rolesForWeek, hasCustomRoles } from "./roles.js";
 import { monthLabel } from "./dates.js";
 import {
   collection,
@@ -152,6 +152,69 @@ function buildWeekRow(week, scheduleForDate) {
   return tr;
 }
 
+// A Triduum liturgy doesn't fit the month's three-column grid — the Vigil has
+// seven readers and candle bearers, Good Friday has no collection. Rather
+// than widening every row with columns that are blank for ordinary Sundays,
+// those dates render as their own block underneath the table.
+function buildCustomDayBlock(week, scheduleForDate) {
+  const wrap = document.createElement("div");
+  const color = liturgicalColor(parseIsoDate(week.date));
+  wrap.className = `custom-day-block liturgical-${color}`;
+
+  const head = document.createElement("div");
+  head.className = "custom-day-head";
+
+  const dateSpan = document.createElement("span");
+  dateSpan.className = "schedule-week-date";
+  dateSpan.textContent = week.label || week.date;
+  head.appendChild(dateSpan);
+
+  if (week.title) {
+    const titleSpan = document.createElement("span");
+    titleSpan.className = "schedule-week-title";
+    titleSpan.textContent = week.title;
+    head.appendChild(titleSpan);
+  }
+  wrap.appendChild(head);
+
+  const list = document.createElement("div");
+  list.className = "custom-day-roles";
+
+  for (const { name: role, slots: needed } of rolesForWeek(week)) {
+    const row = document.createElement("div");
+    row.className = "custom-day-role";
+
+    const label = document.createElement("span");
+    label.className = "custom-day-role-name";
+    label.textContent = role;
+    row.appendChild(label);
+
+    const stored = Array.isArray(scheduleForDate?.[role]) ? scheduleForDate[role] : [];
+    const names = stored.filter(Boolean).map(toDisplayName);
+
+    const people = document.createElement("span");
+    people.className = "custom-day-role-people";
+    if (names.length) {
+      people.textContent = names.join(", ");
+      // Say how many are still needed rather than silently showing fewer.
+      if (names.length < needed) {
+        const short = document.createElement("span");
+        short.className = "custom-day-short";
+        short.textContent = ` +${needed - names.length} needed`;
+        people.appendChild(short);
+      }
+    } else {
+      people.textContent = "TBD";
+      people.classList.add("is-tbd");
+    }
+    row.appendChild(people);
+    list.appendChild(row);
+  }
+
+  wrap.appendChild(list);
+  return wrap;
+}
+
 function buildMonthGroup(month, weeks, scheduleDoc) {
   const group = document.createElement("div");
   group.className = "month-group";
@@ -190,15 +253,27 @@ function buildMonthGroup(month, weeks, scheduleDoc) {
   thead.appendChild(headRow);
   table.appendChild(thead);
 
+  const standard = weeks.filter((w) => !hasCustomRoles(w));
+  const custom = weeks.filter((w) => hasCustomRoles(w));
+
   const tbody = document.createElement("tbody");
-  for (const week of weeks) {
+  for (const week of standard) {
     const scheduleForDate = scheduleDoc?.[week.date] || {};
     tbody.appendChild(buildWeekRow(week, scheduleForDate));
   }
   table.appendChild(tbody);
 
-  scroll.appendChild(table);
-  group.appendChild(scroll);
+  // Only render the grid if there's anything in it — a Holy Week month could
+  // be entirely custom days.
+  if (standard.length) {
+    scroll.appendChild(table);
+    group.appendChild(scroll);
+  }
+
+  for (const week of custom) {
+    group.appendChild(buildCustomDayBlock(week, scheduleDoc?.[week.date] || {}));
+  }
+
   return group;
 }
 

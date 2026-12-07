@@ -6,7 +6,17 @@
 // all (only admin.js needs it), so it's built here from the shared `app`.
 import { app, db } from "./firebase-config.js";
 import { buildWeeksForMonth, usccbUrl } from "./liturgical.js";
-import { ROLE_LIST, ROLE_SLOTS, ROTATION_EXEMPT_ROLES } from "./roles.js";
+import {
+  ROLE_LIST,
+  ROLE_SLOTS,
+  ROTATION_EXEMPT_ROLES,
+  rolesForWeek,
+  roleNamesForWeek,
+  slotsForRole,
+  hasCustomRoles,
+  unionOfRoles,
+  defaultRoles,
+} from "./roles.js";
 import { isAllowedAdmin, adminErrorHint } from "./admins.js";
 import { monthLabel as monthLabelLong, formatShortDate } from "./dates.js";
 import {
@@ -211,6 +221,7 @@ const monthsSummaryMeta = document.getElementById("monthsSummaryMeta");
 const addDayDate = document.getElementById("addDayDate");
 const addDayTitle = document.getElementById("addDayTitle");
 const addDayBtn = document.getElementById("addDayBtn");
+const importTemplatesBtn = document.getElementById("importTemplatesBtn");
 const addDayStatus = document.getElementById("addDayStatus");
 
 // ---------------------------------------------------------------------------
@@ -1162,6 +1173,63 @@ async function writeMonthWeeks(month, weeks) {
   console.log(`[months] Weeks for ${month} saved`);
 }
 
+// ---------------------------------------------------------------------------
+// Role templates
+//
+// Most dates use the standard three roles. The Triduum doesn't, and its role
+// sets recur every year — so they're stored once in `roleTemplates` and
+// applied to a date, rather than retyped each Holy Week.
+//
+// Applying a template SNAPSHOTS its roles onto the week. Editing the template
+// afterwards must not rewrite what happened at a Vigil two years ago.
+// ---------------------------------------------------------------------------
+let roleTemplates = []; // [{ id, name, roles: [{name, slots}] }]
+
+async function loadRoleTemplates() {
+  try {
+    const snap = await getDocs(collection(db, "roleTemplates"));
+    roleTemplates = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    roleTemplates.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    console.log(`[roles] Loaded ${roleTemplates.length} role template(s)`);
+  } catch (err) {
+    // Non-fatal: without templates every date just uses the standard roles.
+    console.warn("[roles] Couldn't load role templates:", err.message);
+    roleTemplates = [];
+  }
+}
+
+function describeRoles(week) {
+  const roles = rolesForWeek(week);
+  return roles.map((r) => (r.slots > 1 ? `${r.name} x${r.slots}` : r.name)).join(", ");
+}
+
+// Writes a template's roles onto one week — or clears them, restoring the
+// standard set.
+async function applyRoleTemplate(month, date, templateId) {
+  const template = roleTemplates.find((t) => t.id === templateId);
+  const updated = currentMonthWeeks.map((w) => {
+    if (w.date !== date) return w;
+    if (!templateId) {
+      const { roles, ...rest } = w; // drop the field entirely
+      return rest;
+    }
+    // Snapshot, not a reference to the template.
+    return { ...w, roles: (template?.roles || []).map((r) => ({ ...r })) };
+  });
+
+  await writeMonthWeeks(month, updated);
+  renderMonthWeeks(month);
+  // The schedule grid's rows are derived from the month's roles, so it has
+  // to be rebuilt too or the new role simply wouldn't appear.
+  renderSchedule(currentItems, month);
+  setMonthStatus(
+    templateId
+      ? `Applied “${template?.name || "template"}” to ${date}.`
+      : `${date} is back to the standard roles.`,
+    "success"
+  );
+}
+
 function renderMonthWeeks(month) {
   if (!monthWeeksBody) return;
   monthWeeksBody.innerHTML = "";
@@ -1256,6 +1324,62 @@ function renderMonthWeeks(month) {
     link.textContent = "USCCB ↗";
     linkTd.appendChild(link);
     tr.appendChild(linkTd);
+
+    // Roles for this date. Blank means the standard three; picking a
+    // template swaps in that liturgy's own set.
+    const rolesTd = document.createElement("td");
+    rolesTd.className = "roles-cell";
+    const rolesSelect = document.createElement("select");
+    rolesSelect.className = "roles-select";
+    const standardOpt = document.createElement("option");
+    standardOpt.value = "";
+    standardOpt.textContent = "Standard";
+    rolesSelect.appendChild(standardOpt);
+    for (const t of roleTemplates) {
+      const opt = document.createElement("option");
+      opt.value = t.id;
+      opt.textContent = t.name || t.id;
+      rolesSelect.appendChild(opt);
+    }
+    // A week carries a snapshot rather than a template id, so match on the
+    // role list instead — and fall back to showing it as custom if the
+    // template has since been edited away from what was applied.
+    if (hasCustomRoles(week)) {
+      const current = JSON.stringify(roleNamesForWeek(week));
+      const match = roleTemplates.find(
+        (t) => JSON.stringify((t.roles || []).map((r) => r.name)) === current
+      );
+      if (match) {
+        rolesSelect.value = match.id;
+      } else {
+        const customOpt = document.createElement("option");
+        customOpt.value = "__custom__";
+        customOpt.textContent = "Custom";
+        rolesSelect.appendChild(customOpt);
+        rolesSelect.value = "__custom__";
+      }
+    }
+    rolesSelect.addEventListener("change", async () => {
+      const value = rolesSelect.value;
+      if (value === "__custom__") return; // not a real choice
+      rolesSelect.disabled = true;
+      try {
+        await applyRoleTemplate(month, week.date, value);
+      } catch (err) {
+        console.error(`[roles] Failed to apply template to ${week.date}:`, err.message);
+        setMonthStatus("Couldn't change the roles: " + err.message, "error");
+      } finally {
+        rolesSelect.disabled = false;
+      }
+    });
+    rolesTd.appendChild(rolesSelect);
+    if (hasCustomRoles(week)) {
+      const summary = document.createElement("span");
+      summary.className = "roles-summary";
+      summary.textContent = describeRoles(week);
+      rolesTd.appendChild(summary);
+    }
+    tr.appendChild(rolesTd);
 
     // Pre-Cana toggle. Saved as a `preCana` field on this week's own entry
     // in months/{month} — the public form just never reads or shows it.
@@ -1407,7 +1531,10 @@ function renderWeeklySummary(items, month) {
 
   weeklySummaryBody.innerHTML = "";
 
-  for (const role of ROLE_LIST) {
+  // One row per role used anywhere this month, so Holy Week's extra roles
+  // appear alongside the usual three.
+  const summaryWeekByDate = new Map(currentMonthWeeks.map((w) => [w.date, w]));
+  for (const role of unionOfRoles(sundays.map((d) => summaryWeekByDate.get(d) || {}))) {
     const tr = document.createElement("tr");
     const roleTd = document.createElement("td");
     roleTd.className = "role-cell";
@@ -1552,14 +1679,26 @@ function slotCountFor(role, existingArray) {
 // month has a consistent, fully-shaped entry to render and write against.
 function normalizeSchedule(raw, sundays) {
   const normalized = {};
+  const weekByDate = new Map(currentMonthWeeks.map((w) => [w.date, w]));
   for (const date of sundays) {
     const rawDate = raw?.[date] || {};
     normalized[date] = {};
-    for (const role of ROLE_LIST) {
+    // Shape each date against its own roles, not the global three — a Vigil
+    // needs seven lector slots, Good Friday needs no Collector key at all.
+    const week = weekByDate.get(date) || {};
+    for (const { name: role, slots } of rolesForWeek(week)) {
       const existing = Array.isArray(rawDate[role]) ? rawDate[role].slice() : [];
-      const count = slotCountFor(role, existing);
+      const count = Math.max(slots, existing.length);
       while (existing.length < count) existing.push(null);
       normalized[date][role] = existing;
+    }
+    // Preserve assignments stored under a role the date no longer uses
+    // (someone changed the template after assigning). Dropping them here
+    // would delete real data on the next write.
+    for (const [role, names] of Object.entries(rawDate)) {
+      if (!(role in normalized[date]) && Array.isArray(names) && names.some(Boolean)) {
+        normalized[date][role] = names.slice();
+      }
     }
   }
   return normalized;
@@ -1598,7 +1737,9 @@ async function loadPreviousMonthLastAssignments(month) {
   console.log(`[schedule] Using ${lastDate} (last Sunday of ${prevMonth}) for rotation continuity`);
   const lastDay = data[lastDate] || {};
   const result = {};
-  for (const role of ROLE_LIST) {
+  // Whatever roles last month's final date actually used — it may have been
+  // a custom liturgy with roles this month doesn't have.
+  for (const role of Object.keys(lastDay)) {
     if (ROTATION_EXEMPT_ROLES.has(role)) continue;
     result[role] = new Set((lastDay[role] || []).filter(Boolean));
   }
@@ -1625,9 +1766,10 @@ async function writeScheduleSlot(month, date, role, updatedArray) {
 function buildAvailabilityPools(items, sundays) {
   const rosterByName = new Map(rosterList.map((p) => [p.name, p]));
   const pools = {}; // { [date]: { [role]: [{name, status}, ...] } }
+  const weekByDate = new Map(currentMonthWeeks.map((w) => [w.date, w]));
   for (const date of sundays) {
     pools[date] = {};
-    for (const role of ROLE_LIST) pools[date][role] = [];
+    for (const role of roleNamesForWeek(weekByDate.get(date) || {})) pools[date][role] = [];
   }
   for (const item of items) {
     if (!item.linkedRosterName) continue;
@@ -1642,7 +1784,7 @@ function buildAvailabilityPools(items, sundays) {
     }
   }
   for (const date of sundays) {
-    for (const role of ROLE_LIST) {
+    for (const role of Object.keys(pools[date])) {
       pools[date][role].sort((a, b) => (a.status === b.status ? 0 : a.status === "yes" ? -1 : 1));
     }
   }
@@ -1666,7 +1808,7 @@ async function autoAssignSchedule(items, month) {
   // are fairly balanced against the full picture, not just what this run
   // adds.
   for (const date of sundays) {
-    for (const role of ROLE_LIST) {
+    for (const role of Object.keys(currentSchedule[date])) {
       for (const name of currentSchedule[date][role]) {
         if (name) assignmentCounts[name] = (assignmentCounts[name] || 0) + 1;
       }
@@ -1679,13 +1821,13 @@ async function autoAssignSchedule(items, month) {
 
   for (const date of sundays) {
     const assignedToday = new Set();
-    for (const role of ROLE_LIST) {
+    for (const role of Object.keys(currentSchedule[date])) {
       for (const name of currentSchedule[date][role]) {
         if (name) assignedToday.add(name);
       }
     }
 
-    for (const role of ROLE_LIST) {
+    for (const role of Object.keys(currentSchedule[date])) {
       const slots = currentSchedule[date][role];
       const rotationExcluded = ROTATION_EXEMPT_ROLES.has(role) ? new Set() : prevAssignments[role] || new Set();
 
@@ -1737,7 +1879,7 @@ async function autoAssignSchedule(items, month) {
 
     // What was assigned today (for rotation-sensitive roles) becomes the
     // exclusion set for next Sunday.
-    for (const role of ROLE_LIST) {
+    for (const role of Object.keys(currentSchedule[date])) {
       if (ROTATION_EXEMPT_ROLES.has(role)) continue;
       prevAssignments[role] = new Set(currentSchedule[date][role].filter(Boolean));
     }
@@ -1761,8 +1903,12 @@ function renderSchedule(items, month) {
   console.log(`[render] Rendering schedule: ${sundays.length} date(s)`);
   const pools = buildAvailabilityPools(items, sundays);
   const rosterByRole = {};
-  for (const role of ROLE_LIST) {
-    rosterByRole[role] = rosterList.filter((p) => p.roles?.includes(role)).map((p) => p.name);
+  const roleWeekByDate = new Map(currentMonthWeeks.map((w) => [w.date, w]));
+  for (const role of unionOfRoles(sundays.map((d) => roleWeekByDate.get(d) || {}))) {
+    // Nobody's roster entry lists "Candle Bearer", so for a role outside the
+    // standard set offer the whole roster rather than an empty dropdown.
+    const qualified = rosterList.filter((p) => p.roles?.includes(role));
+    rosterByRole[role] = (ROLE_LIST.includes(role) ? qualified : rosterList).map((p) => p.name);
   }
   // Each date's liturgical title, so the schedule reads the same way the
   // Availability month table and the public form do, instead of just a
@@ -1775,7 +1921,7 @@ function renderSchedule(items, month) {
   const conflictsByDate = {};
   for (const date of sundays) {
     const counts = {};
-    for (const role of ROLE_LIST) {
+    for (const role of Object.keys(currentSchedule[date])) {
       for (const name of currentSchedule[date][role]) {
         if (name) counts[name] = (counts[name] || 0) + 1;
       }
@@ -1828,10 +1974,16 @@ function renderSchedule(items, month) {
 
   scheduleBody.innerHTML = "";
 
-  ROLE_LIST.forEach((role, roleIndex) => {
+  // A month containing Holy Week has more roles than an ordinary one, so the
+  // rows are the union across its dates rather than the fixed three.
+  const weekByDateForRoles = new Map(currentMonthWeeks.map((w) => [w.date, w]));
+  const monthRoles = unionOfRoles(sundays.map((d) => weekByDateForRoles.get(d) || {}));
+
+  monthRoles.forEach((role, roleIndex) => {
     const slotCount = Math.max(
-      ROLE_SLOTS[role] || 1,
-      ...sundays.map((d) => currentSchedule[d][role].length)
+      1,
+      ...sundays.map((d) => slotsForRole(weekByDateForRoles.get(d) || {}, role)),
+      ...sundays.map((d) => (currentSchedule[d]?.[role] || []).length)
     );
 
     for (let slotIndex = 0; slotIndex < slotCount; slotIndex++) {
@@ -1847,6 +1999,19 @@ function renderSchedule(items, month) {
 
       for (const date of sundays) {
         const td = document.createElement("td");
+
+        // This role may not exist on this date (no collection on Good
+        // Friday). Show it as not-applicable rather than an empty dropdown
+        // that would silently write a role the liturgy doesn't have.
+        const appliesHere = slotsForRole(weekByDateForRoles.get(date) || {}, role) > 0;
+        if (!appliesHere || slotIndex >= slotsForRole(weekByDateForRoles.get(date) || {}, role)) {
+          td.className = "slot-na";
+          td.textContent = "—";
+          tr.appendChild(td);
+          continue;
+        }
+
+        if (!currentSchedule[date][role]) currentSchedule[date][role] = [];
         const slots = currentSchedule[date][role];
         while (slots.length <= slotIndex) slots.push(null);
         const currentName = slots[slotIndex];
@@ -1945,6 +2110,7 @@ async function refreshDashboard() {
     // — so loadMonthWeeks has to finish first; it can't run in the same
     // Promise.all as loadSchedule the way the others can.
     await Promise.all([
+      loadRoleTemplates(),
       loadRoster(),
       loadDeviceLinks(),
       loadActiveMonth(),
@@ -2095,6 +2261,47 @@ createWeeksBtn?.addEventListener("click", async () => {
   } finally {
     createWeeksBtn.disabled = false;
     createWeeksBtn.textContent = "Reset schedule";
+  }
+});
+
+// Seeds the roleTemplates collection from role-templates.json, which ships
+// with the site. Re-running overwrites a template of the same id, so editing
+// the file and re-importing is how you change one — dates that already have a
+// snapshot applied are untouched by design.
+importTemplatesBtn?.addEventListener("click", async () => {
+  importTemplatesBtn.disabled = true;
+  const original = importTemplatesBtn.textContent;
+  importTemplatesBtn.textContent = "Importing…";
+  try {
+    const res = await fetch("role-templates.json");
+    if (!res.ok) throw new Error(`couldn't read role-templates.json (${res.status})`);
+    const { templates } = await res.json();
+
+    let count = 0;
+    for (const [id, tpl] of Object.entries(templates || {})) {
+      if (!tpl?.name || !Array.isArray(tpl.roles) || !tpl.roles.length) {
+        console.warn(`[roles] Skipping malformed template "${id}"`);
+        continue;
+      }
+      await setDoc(doc(db, "roleTemplates", id), {
+        name: tpl.name,
+        roles: tpl.roles.map((r) => ({ name: String(r.name), slots: Number(r.slots) || 1 })),
+      });
+      count++;
+    }
+
+    await loadRoleTemplates();
+    renderMonthWeeks(monthInput.value);
+    setMonthStatus(
+      `✓ Imported ${count} role template${count === 1 ? "" : "s"}. Pick one in the Roles column for a Triduum date.`,
+      "success"
+    );
+  } catch (err) {
+    console.error("[roles] Template import failed:", err.message);
+    setMonthStatus("Couldn't import role templates: " + err.message, "error");
+  } finally {
+    importTemplatesBtn.disabled = false;
+    importTemplatesBtn.textContent = original;
   }
 });
 

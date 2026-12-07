@@ -128,6 +128,25 @@ The card always tells you which month is currently live, so there's no ambiguity
 
 Each row also has a **Pre-Cana** checkbox — a note-to-self that a given Sunday is a Pre-Cana weekend. It saves the moment you click it, has nothing to do with opening the month, and the public form never reads or displays it (see the caveat above about what "not displayed" does and doesn't guarantee).
 
+### Roles that differ from the usual three (the Triduum)
+
+Most dates use Lector, Extraordinary Minister and Collector. The Triduum doesn't — the Easter Vigil wants seven readers and candle bearers, Good Friday has no collection at all. The **Roles** column in the Availability month table handles this.
+
+1. Click **Import role templates** once. This reads `role-templates.json` from the site and writes it to Firestore's `roleTemplates` collection. Ships with Holy Thursday, Good Friday, Easter Vigil and Christmas Vigil.
+2. For a Triduum date, pick the matching template in its **Roles** column. The column shows the resulting set underneath (`Lector ×7, Candle Bearer ×4, …`).
+3. Set it back to **Standard** to restore the usual three.
+
+Custom roles **replace** the standard set rather than adding to them — that's what lets Good Friday drop the Collector. They flow through everywhere: the admin schedule grid grows rows for the extra roles (showing `—` for dates that don't use them), auto-assign fills them, the public schedule renders those days as their own block beneath the month's table, and the Sunday checklist lists them.
+
+⚠️ **The shipped templates are a starting point, not parish practice.** I drew the role names and counts from the usual shape of these liturgies; check them against how St. Paul's actually celebrates the Triduum before relying on them. To change one, edit `role-templates.json` and re-import, or edit the `roleTemplates` collection directly in the Firebase console.
+
+Two deliberate behaviours worth knowing:
+
+- **Applying a template takes a snapshot.** The week stores its own copy of the roles, not a pointer to the template. Editing the Easter Vigil template next year won't rewrite what happened at last year's Vigil.
+- **One-off roles are left out of the fairness maths.** Nobody's roster entry lists "Candle Bearer", so there's no qualification data for it. Those assignments are counted in the stats totals, but excluded from the expected-share calculation — splitting a role among everyone who happened to be free would invent a shortfall that doesn't mean anything. Assignment dropdowns for such roles offer the whole roster rather than an empty list.
+
+This needs a **`firestore.rules` re-paste** — there's a new `roleTemplates` collection (publicly readable so the schedule and checklist can show what roles a date has; admin-only to change).
+
 ### Adding a special day (Christmas, Holy Week, etc.)
 
 The month card only auto-fills Sundays, since those follow a predictable calendar pattern — but plenty of ministry days aren't Sundays: Christmas Eve, Holy Thursday, Good Friday, an Easter Vigil, and so on. Use **Add a day** at the bottom of the card for these:
