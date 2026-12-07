@@ -232,12 +232,19 @@ It's unlisted rather than admin-gated — no sign-in on a phone in a sacristy �
 
 **Prewritten drafts (`email-seed.json`).** Covers all 26 Sundays of July–December 2026. The **Import saved drafts** button at the bottom of the sidebar writes them into Firestore; it only fills weeks that have nothing written yet, so it's safe to click twice and can't overwrite anything newer. The months have to exist in the Availability month table first — create them on the admin page if the import reports nothing to do.
 
-⚠️ The two halves have different provenance. **July–September** was recovered from the standalone generator file this replaced, so those citations were in use already. **October–December** was drafted afterwards and its reading citations have *not* been verified against bible.usccb.org — that site returns an empty body to automated requests, which is the same reason `liturgical.js` computes titles rather than scraping them. Check each against the USCCB link in the email before sending. Two specific things to look at:
+⚠️ Provenance differs by period, and so does how much you should trust it.
 
-- **Dec 27 (Holy Family)** has more than one permitted set of readings; the seed uses the Year B set (Genesis / Hebrews), but the Sirach / Colossians set is also allowed in any year and may be what your parish uses.
-- **Advent begins Nov 29, 2026**, which starts a new liturgical year — the gospels switch from Matthew (Year A) to Mark (Year B). If a December gospel reads as Matthew, something is wrong.
+- **July–September 2026** — recovered from the standalone generator file this replaced, so those citations were already in use.
+- **October–December 2026** — drafted from memory and **unverified**. At the time, bible.usccb.org returned an empty body to automated requests. Check each against the USCCB link before sending. Note **Dec 27 (Holy Family)** has more than one permitted reading set: the seed uses Genesis / Hebrews, but Sirach / Colossians is also allowed and may be what your parish uses.
+- **All of 2027** — **fetched directly from bible.usccb.org and verified**, every Sunday plus Christmas Day. The gospel pericope titles ("The Visit of the Magi") and the intro messages are editorial — mine, not the Church's — so reword them freely.
 
-The liturgical *titles* in the seed are independently cross-checked against `liturgical.js`, so those can be trusted; it's the chapter-and-verse citations that want a second pair of eyes.
+Three things about 2027 worth knowing, all already handled in the seed:
+
+- **The lectionary year changes mid-year.** 2027 is Year B (Mark) through Christ the King on 21 November; Advent begins 28 November and starts Year C (Luke). A December gospel reading as Mark would be wrong.
+- **9 May 2027** uses the Seventh Sunday of Easter readings, *not* Ascension — matching `ASCENSION_TRANSFERRED_TO_SUNDAY = false` in `liturgical.js`, since the Province of Newark keeps Ascension on the Thursday. USCCB's page offers both.
+- **26 December 2027 (Holy Family)** uses the proper Year C set (1 Samuel / 1 John). USCCB also permits the year-neutral Sirach / Colossians set, so check which your parish uses.
+
+Every liturgical *title* in the seed is independently cross-checked against `liturgical.js`, across both years.
 
 **Tracking.** The Ministry Schedule link carries UTM parameters so Google Analytics can attribute schedule visits to a particular week's email: `utm_source=email`, `utm_medium=email`, and `utm_campaign=weekly_YYMMDD` for that Sunday (Aug 2 2026 → `weekly_260802`). In GA4 these show up under Traffic acquisition, or Reports → Acquisition, where you can compare weeks. Only that link is tagged — GA runs on our own site, so it never sees a click through to USCCB or an external reflection video.
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "Written email content for the 2026 Sundays. July-September was recovered from the original standalone liturgical_email_generator.html. October-December was drafted afterwards and its reading citations have NOT been checked against bible.usccb.org (that site returns an empty body to automated fetches, which is also why liturgical.js computes titles rather than scraping them) - verify each one against the USCCB link before sending, particularly Dec 27, where Holy Family has more than one permitted set of readings. Note Advent begins Nov 29 2026, starting a new liturgical year: gospels switch from Matthew (Year A) to Mark (Year B). Keyed by ISO date; each entry matches the `email` object the generator saves onto a week in months/{YYYY-MM}.weeks. Imported via the 'Import saved drafts' button, which skips any week already written.",
+  "_comment": "Written email content for the Sundays of 2026 H2 and all of 2027. PROVENANCE DIFFERS. July-September 2026 was recovered from the original standalone liturgical_email_generator.html. October-December 2026 was drafted from memory and its reading citations are UNVERIFIED - check each against the USCCB link before sending. ALL OF 2027 was fetched directly from bible.usccb.org and is verified; gospel pericope titles and intro messages are editorial and meant to be reworded freely. Lectionary years: 2027 is Year B (Mark) through Christ the King on 2027-11-21; Advent begins 2027-11-28 and starts Year C (Luke). 2027-05-09 uses the Seventh Sunday of Easter readings, not Ascension, matching ASCENSION_TRANSFERRED_TO_SUNDAY=false in liturgical.js for the Province of Newark. 2027-12-26 Holy Family uses the proper Year C set (1 Samuel / 1 John); USCCB also permits the year-neutral Sirach / Colossians set. Where USCCB offered a long and short form, the long form is used. Keyed by ISO date; each entry matches the `email` object the generator saves onto a week in months/{YYYY-MM}.weeks. Imported via the 'Import saved drafts' button, which skips any week already written.",
   "drafts": {
     "2026-07-05": {
       "sundayName": "Fourteenth Sunday in Ordinary Time",
@@ -234,6 +234,483 @@
       "reflectionLink": "",
       "firstReading": "Genesis 15:1-6; 21:1-3",
       "secondReading": "Hebrews 11:8, 11-12, 17-19"
+    },
+    "2027-01-03": {
+      "sundayName": "The Epiphany of the Lord",
+      "gospel": "Matthew 2:1–12 · The Visit of the Magi",
+      "introMessage": "This week’s gospel follows the magi by starlight to Bethlehem — a reminder that Christ is revealed to every nation, and that seeking him is itself a kind of worship.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Isaiah 60:1-6",
+      "secondReading": "Ephesians 3:2-3a, 5-6"
+    },
+    "2027-01-10": {
+      "sundayName": "The Baptism of the Lord",
+      "gospel": "Mark 1:7–11 · The Baptism of Jesus",
+      "introMessage": "This week the Father’s voice breaks open the heavens over the Jordan — the same word spoken over each of us at our own baptism: you are my beloved.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Isaiah 42:1-4, 6-7",
+      "secondReading": "Acts 10:34-38"
+    },
+    "2027-01-17": {
+      "sundayName": "Second Sunday in Ordinary Time",
+      "gospel": "John 1:35–42 · The First Disciples",
+      "introMessage": "This week’s gospel begins with a question — “What are you looking for?” — and an invitation: come, and you will see.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "1 Samuel 3:3b-10, 19",
+      "secondReading": "1 Corinthians 6:13c-15a, 17-20"
+    },
+    "2027-01-24": {
+      "sundayName": "Third Sunday in Ordinary Time",
+      "gospel": "Mark 1:14–20 · The Call of the First Disciples",
+      "introMessage": "This week Jesus calls fishermen from their nets, and they leave at once — a picture of what it looks like to let the Kingdom reorder a life.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Jonah 3:1-5, 10",
+      "secondReading": "1 Corinthians 7:29-31"
+    },
+    "2027-01-31": {
+      "sundayName": "Fourth Sunday in Ordinary Time",
+      "gospel": "Mark 1:21–28 · The Man with an Unclean Spirit",
+      "introMessage": "This week’s gospel shows a teaching that carries authority — not borrowed, not argued for, but recognised the moment it is spoken.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Deuteronomy 18:15-20",
+      "secondReading": "1 Corinthians 7:32-35"
+    },
+    "2027-02-07": {
+      "sundayName": "Fifth Sunday in Ordinary Time",
+      "gospel": "Mark 1:29–39 · Healing at Capernaum",
+      "introMessage": "This week Jesus heals late into the evening and still rises before dawn to pray — work and prayer held together, neither crowding out the other.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Job 7:1-4, 6-7",
+      "secondReading": "1 Corinthians 9:16-19, 22-23"
+    },
+    "2027-02-14": {
+      "sundayName": "First Sunday of Lent",
+      "gospel": "Mark 1:12–15 · The Temptation in the Desert",
+      "introMessage": "This week we enter Lent in the desert with Christ, where the invitation is simple and demanding: repent, and believe in the gospel.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Genesis 9:8-15",
+      "secondReading": "1 Peter 3:18-22"
+    },
+    "2027-02-21": {
+      "sundayName": "Second Sunday of Lent",
+      "gospel": "Mark 9:2–10 · The Transfiguration",
+      "introMessage": "This week three disciples glimpse glory on the mountain — a moment of light given to carry them through what is coming.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Genesis 22:1-2, 9a, 10-13, 15-18",
+      "secondReading": "Romans 8:31b-34"
+    },
+    "2027-02-28": {
+      "sundayName": "Third Sunday of Lent",
+      "gospel": "John 2:13–25 · The Cleansing of the Temple",
+      "introMessage": "This week’s gospel clears the temple courts and points to a new one — the body of Christ, raised in three days.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Exodus 20:1-17",
+      "secondReading": "1 Corinthians 1:22-25"
+    },
+    "2027-03-07": {
+      "sundayName": "Fourth Sunday of Lent",
+      "gospel": "John 3:14–21 · God So Loved the World",
+      "introMessage": "This week we hear the heart of the gospel in a single line: God so loved the world that he gave his only Son.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "2 Chronicles 36:14-16, 19-23",
+      "secondReading": "Ephesians 2:4-10"
+    },
+    "2027-03-14": {
+      "sundayName": "Fifth Sunday of Lent",
+      "gospel": "John 12:20–33 · Unless a Grain of Wheat",
+      "introMessage": "This week Jesus speaks of the grain of wheat that must fall and die to bear fruit — Lent’s hardest and most hopeful arithmetic.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Jeremiah 31:31-34",
+      "secondReading": "Hebrews 5:7-9"
+    },
+    "2027-03-21": {
+      "sundayName": "Palm Sunday of the Passion of the Lord",
+      "gospel": "Mark 14:1–15:47 · The Passion of the Lord",
+      "introMessage": "This week we carry palms and then hear the Passion read in full — from welcome to betrayal to the cross, the whole story in one liturgy.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Isaiah 50:4-7",
+      "secondReading": "Philippians 2:6-11"
+    },
+    "2027-03-28": {
+      "sundayName": "Easter Sunday of the Resurrection of the Lord",
+      "gospel": "John 20:1–9 · The Empty Tomb",
+      "introMessage": "This week the stone is rolled back and the tomb is empty. Christ is risen — the center of everything we do here.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Acts 10:34a, 37-43",
+      "secondReading": "Colossians 3:1-4"
+    },
+    "2027-04-04": {
+      "sundayName": "Second Sunday of Easter (or Sunday of Divine Mercy)",
+      "gospel": "John 20:19–31 · Thomas and the Risen Lord",
+      "introMessage": "This week Thomas is given what he asked for, and with it a blessing for everyone since: blessed are those who have not seen and have believed.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Acts 4:32-35",
+      "secondReading": "1 John 5:1-6"
+    },
+    "2027-04-11": {
+      "sundayName": "Third Sunday of Easter",
+      "gospel": "Luke 24:35–48 · Jesus Appears to the Disciples",
+      "introMessage": "This week the risen Lord stands among frightened disciples, eats with them, and opens their minds to understand the Scriptures.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Acts 3:13-15, 17-19",
+      "secondReading": "1 John 2:1-5a"
+    },
+    "2027-04-18": {
+      "sundayName": "Fourth Sunday of Easter",
+      "gospel": "John 10:11–18 · The Good Shepherd",
+      "introMessage": "This week’s gospel gives us the shepherd who knows his sheep by name and lays down his life for them freely — nobody takes it from him.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Acts 4:8-12",
+      "secondReading": "1 John 3:1-2"
+    },
+    "2027-04-25": {
+      "sundayName": "Fifth Sunday of Easter",
+      "gospel": "John 15:1–8 · I Am the Vine",
+      "introMessage": "This week Jesus calls himself the vine and us the branches — fruitfulness is not effort alone, but remaining joined to him.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Acts 9:26-31",
+      "secondReading": "1 John 3:18-24"
+    },
+    "2027-05-02": {
+      "sundayName": "Sixth Sunday of Easter",
+      "gospel": "John 15:9–17 · Love One Another",
+      "introMessage": "This week the commandment is put plainly: love one another as I have loved you. Not admirers, Jesus says, but friends.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Acts 10:25-26, 34-35, 44-48",
+      "secondReading": "1 John 4:7-10"
+    },
+    "2027-05-09": {
+      "sundayName": "Seventh Sunday of Easter",
+      "gospel": "John 17:11b–19 · The Prayer of Jesus",
+      "introMessage": "This week we overhear Jesus praying for his disciples on the night before he died — that they be kept, and consecrated in truth.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Acts 1:15-17, 20a, 20c-26",
+      "secondReading": "1 John 4:11-16"
+    },
+    "2027-05-16": {
+      "sundayName": "Pentecost Sunday",
+      "gospel": "John 20:19–23 · Receive the Holy Spirit",
+      "introMessage": "This week the Spirit comes with wind and fire, and the doors the disciples had locked are opened for good.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Acts 2:1-11",
+      "secondReading": "1 Corinthians 12:3b-7, 12-13"
+    },
+    "2027-05-23": {
+      "sundayName": "The Most Holy Trinity",
+      "gospel": "Matthew 28:16–20 · The Great Commission",
+      "introMessage": "This week we celebrate the Trinity and hear the commission that flows from it — go, make disciples, and know that he is with us always.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Deuteronomy 4:32-34, 39-40",
+      "secondReading": "Romans 8:14-17"
+    },
+    "2027-05-30": {
+      "sundayName": "The Most Holy Body and Blood of Christ (Corpus Christi)",
+      "gospel": "Mark 14:12–16, 22–26 · The Last Supper",
+      "introMessage": "This week we return to the upper room, where he took bread and said: this is my body. Everything we gather for each Sunday is here.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Exodus 24:3-8",
+      "secondReading": "Hebrews 9:11-15"
+    },
+    "2027-06-06": {
+      "sundayName": "Tenth Sunday in Ordinary Time",
+      "gospel": "Mark 3:20–35 · Whoever Does the Will of God",
+      "introMessage": "This week’s gospel widens the family: whoever does the will of God is brother and sister and mother to Christ.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Genesis 3:9-15",
+      "secondReading": "2 Corinthians 4:13—5:1"
+    },
+    "2027-06-13": {
+      "sundayName": "Eleventh Sunday in Ordinary Time",
+      "gospel": "Mark 4:26–34 · The Mustard Seed",
+      "introMessage": "This week the Kingdom grows while the sower sleeps — small, hidden, and far larger in the end than anything we manage ourselves.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Ezekiel 17:22-24",
+      "secondReading": "2 Corinthians 5:6-10"
+    },
+    "2027-06-20": {
+      "sundayName": "Twelfth Sunday in Ordinary Time",
+      "gospel": "Mark 4:35–41 · Calming the Storm",
+      "introMessage": "This week Jesus sleeps through the squall and then stills it with a word — and asks the question that outlasts the storm: why are you terrified?",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Job 38:1, 8-11",
+      "secondReading": "2 Corinthians 5:14-17"
+    },
+    "2027-06-27": {
+      "sundayName": "Thirteenth Sunday in Ordinary Time",
+      "gospel": "Mark 5:21–43 · Jairus’ Daughter",
+      "introMessage": "This week two desperate people reach for Jesus — a father and a woman in the crowd — and neither is turned away.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Wisdom 1:13-15; 2:23-24",
+      "secondReading": "2 Corinthians 8:7, 9, 13-15"
+    },
+    "2027-07-04": {
+      "sundayName": "Fourteenth Sunday in Ordinary Time",
+      "gospel": "Mark 6:1–6 · A Prophet Without Honor",
+      "introMessage": "This week Jesus is met with familiarity rather than faith in his own town — a caution against assuming we already know him.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Ezekiel 2:2-5",
+      "secondReading": "2 Corinthians 12:7-10"
+    },
+    "2027-07-11": {
+      "sundayName": "Fifteenth Sunday in Ordinary Time",
+      "gospel": "Mark 6:7–13 · Sending Out the Twelve",
+      "introMessage": "This week the Twelve are sent out two by two, told to travel light and trust the welcome they find.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Amos 7:12-15",
+      "secondReading": "Ephesians 1:3-14"
+    },
+    "2027-07-18": {
+      "sundayName": "Sixteenth Sunday in Ordinary Time",
+      "gospel": "Mark 6:30–34 · Sheep Without a Shepherd",
+      "introMessage": "This week Jesus calls the apostles away to rest, and then sets rest aside when he sees the crowd — moved with pity for people with no one to lead them.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Jeremiah 23:1-6",
+      "secondReading": "Ephesians 2:13-18"
+    },
+    "2027-07-25": {
+      "sundayName": "Seventeenth Sunday in Ordinary Time",
+      "gospel": "John 6:1–15 · The Feeding of the Five Thousand",
+      "introMessage": "This week five loaves and two fish are placed in his hands, and there is more than enough — the beginning of five weeks on the Bread of Life.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "2 Kings 4:42-44",
+      "secondReading": "Ephesians 4:1-6"
+    },
+    "2027-08-01": {
+      "sundayName": "Eighteenth Sunday in Ordinary Time",
+      "gospel": "John 6:24–35 · The Bread of Life",
+      "introMessage": "This week the crowd asks for a sign and is offered something greater: I am the bread of life; whoever comes to me will never hunger.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Exodus 16:2-4, 12-15",
+      "secondReading": "Ephesians 4:17, 20-24"
+    },
+    "2027-08-08": {
+      "sundayName": "Nineteenth Sunday in Ordinary Time",
+      "gospel": "John 6:41–51 · The Living Bread",
+      "introMessage": "This week the murmuring begins — and Jesus does not soften the claim, but deepens it: the bread that I will give is my flesh for the life of the world.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "1 Kings 19:4-8",
+      "secondReading": "Ephesians 4:30—5:2"
+    },
+    "2027-08-15": {
+      "sundayName": "The Assumption of the Blessed Virgin Mary",
+      "gospel": "Luke 1:39–56 · The Visitation and the Magnificat",
+      "introMessage": "This week we celebrate the Assumption and hear Mary’s song — the great reversal she saw coming long before anyone else did.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Revelation 11:19a; 12:1-6a, 10ab",
+      "secondReading": "1 Corinthians 15:20-27"
+    },
+    "2027-08-22": {
+      "sundayName": "Twenty-first Sunday in Ordinary Time",
+      "gospel": "John 6:60–69 · To Whom Shall We Go?",
+      "introMessage": "This week many walk away, and Peter speaks for those who stay: Master, to whom shall we go? You have the words of eternal life.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Joshua 24:1-2a, 15-17, 18b",
+      "secondReading": "Ephesians 5:21-32"
+    },
+    "2027-08-29": {
+      "sundayName": "Twenty-second Sunday in Ordinary Time",
+      "gospel": "Mark 7:1–8, 14–15, 21–23 · Clean and Unclean",
+      "introMessage": "This week Jesus moves the question from washed hands to the human heart — where what actually defiles us begins.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Deuteronomy 4:1-2, 6-8",
+      "secondReading": "James 1:17-18, 21b-22, 27"
+    },
+    "2027-09-05": {
+      "sundayName": "Twenty-third Sunday in Ordinary Time",
+      "gospel": "Mark 7:31–37 · Ephphatha — Be Opened",
+      "introMessage": "This week one word opens ears that could not hear: Ephphatha. He has done all things well.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Isaiah 35:4-7a",
+      "secondReading": "James 2:1-5"
+    },
+    "2027-09-12": {
+      "sundayName": "Twenty-fourth Sunday in Ordinary Time",
+      "gospel": "Mark 8:27–35 · Who Do You Say That I Am?",
+      "introMessage": "This week the question is put to each of us directly — and the answer, Peter learns, comes with a cross attached.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Isaiah 50:5-9a",
+      "secondReading": "James 2:14-18"
+    },
+    "2027-09-19": {
+      "sundayName": "Twenty-fifth Sunday in Ordinary Time",
+      "gospel": "Mark 9:30–37 · The Greatest in the Kingdom",
+      "introMessage": "This week the disciples argue about who is greatest, and Jesus answers by putting a child in their midst.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Wisdom 2:12, 17-20",
+      "secondReading": "James 3:16—4:3"
+    },
+    "2027-09-26": {
+      "sundayName": "Twenty-sixth Sunday in Ordinary Time",
+      "gospel": "Mark 9:38–43, 45, 47–48 · Whoever Is Not Against Us",
+      "introMessage": "This week Jesus refuses to police the good done in his name — whoever is not against us is for us — and then speaks bluntly about what we should cut out of our own lives.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Numbers 11:25-29",
+      "secondReading": "James 5:1-6"
+    },
+    "2027-10-03": {
+      "sundayName": "Twenty-seventh Sunday in Ordinary Time",
+      "gospel": "Mark 10:2–16 · Marriage and Little Children",
+      "introMessage": "This week Jesus speaks of what God has joined, then takes children into his arms — the Kingdom belongs to such as these.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Genesis 2:18-24",
+      "secondReading": "Hebrews 2:9-11"
+    },
+    "2027-10-10": {
+      "sundayName": "Twenty-eighth Sunday in Ordinary Time",
+      "gospel": "Mark 10:17–30 · The Rich Young Man",
+      "introMessage": "This week a good man walks away sad, and we are told that Jesus looked at him and loved him. The call and the love are the same gesture.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Wisdom 7:7-11",
+      "secondReading": "Hebrews 4:12-13"
+    },
+    "2027-10-17": {
+      "sundayName": "Twenty-ninth Sunday in Ordinary Time",
+      "gospel": "Mark 10:35–45 · The Request of James and John",
+      "introMessage": "This week two disciples ask for the best seats and are offered a cup instead — greatness here is measured in service.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Isaiah 53:10-11",
+      "secondReading": "Hebrews 4:14-16"
+    },
+    "2027-10-24": {
+      "sundayName": "Thirtieth Sunday in Ordinary Time",
+      "gospel": "Mark 10:46–52 · Blind Bartimaeus",
+      "introMessage": "This week a blind beggar refuses to be silenced, and his faith sets him on the road behind Jesus.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Jeremiah 31:7-9",
+      "secondReading": "Hebrews 5:1-6"
+    },
+    "2027-10-31": {
+      "sundayName": "Thirty-first Sunday in Ordinary Time",
+      "gospel": "Mark 12:28b–34 · The Greatest Commandment",
+      "introMessage": "This week the whole law is gathered into two commands — love God with everything, love your neighbor as yourself.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Deuteronomy 6:2-6",
+      "secondReading": "Hebrews 7:23-28"
+    },
+    "2027-11-07": {
+      "sundayName": "Thirty-second Sunday in Ordinary Time",
+      "gospel": "Mark 12:38–44 · The Widow’s Mite",
+      "introMessage": "This week a widow gives two small coins and gives more than anyone — God weighs what it cost us, not what it came to.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "1 Kings 17:10-16",
+      "secondReading": "Hebrews 9:24-28"
+    },
+    "2027-11-14": {
+      "sundayName": "Thirty-third Sunday in Ordinary Time",
+      "gospel": "Mark 13:24–32 · The Coming of the Son of Man",
+      "introMessage": "This week’s gospel looks toward the end of all things and tells us to read the signs as we read a fig tree — attentively, and without fear.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Daniel 12:1-3",
+      "secondReading": "Hebrews 10:11-14, 18"
+    },
+    "2027-11-21": {
+      "sundayName": "Our Lord Jesus Christ, King of the Universe",
+      "gospel": "John 18:33b–37 · My Kingdom Is Not of This World",
+      "introMessage": "This week we close the liturgical year with Christ before Pilate, a king whose crown is thorns and whose authority is the truth.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Daniel 7:13-14",
+      "secondReading": "Revelation 1:5-8"
+    },
+    "2027-11-28": {
+      "sundayName": "First Sunday of Advent",
+      "gospel": "Luke 21:25–28, 34–36 · Be Vigilant",
+      "introMessage": "This week we begin Advent, and a new liturgical year, with a call to stand watch — to lift our heads rather than let them droop.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Jeremiah 33:14-16",
+      "secondReading": "1 Thessalonians 3:12—4:2"
+    },
+    "2027-12-05": {
+      "sundayName": "Second Sunday of Advent",
+      "gospel": "Luke 3:1–6 · Prepare the Way",
+      "introMessage": "This week John’s voice sounds in the desert: prepare the way of the Lord, and let every valley be filled.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Baruch 5:1-9",
+      "secondReading": "Philippians 1:4-6, 8-11"
+    },
+    "2027-12-12": {
+      "sundayName": "Third Sunday of Advent",
+      "gospel": "Luke 3:10–18 · What Should We Do?",
+      "introMessage": "This week the crowds ask John the practical question — what should we do? — and his answer is startlingly ordinary: share what you have, deal honestly.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Zephaniah 3:14-18a",
+      "secondReading": "Philippians 4:4-7"
+    },
+    "2027-12-19": {
+      "sundayName": "Fourth Sunday of Advent",
+      "gospel": "Luke 1:39–45 · The Visitation",
+      "introMessage": "This week Mary hurries to the hill country and a child leaps for joy in the womb — the first to recognise the Lord’s coming.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Micah 5:1-4a",
+      "secondReading": "Hebrews 10:5-10"
+    },
+    "2027-12-25": {
+      "sundayName": "The Nativity of the Lord (Christmas)",
+      "gospel": "John 1:1–18 · The Word Became Flesh",
+      "introMessage": "This Christmas we hear the beginning of John’s gospel — the Word who was with God from the start, now made flesh and dwelling among us.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "Isaiah 52:7-10",
+      "secondReading": "Hebrews 1:1-6"
+    },
+    "2027-12-26": {
+      "sundayName": "The Holy Family of Jesus, Mary and Joseph",
+      "gospel": "Luke 2:41–52 · The Finding in the Temple",
+      "introMessage": "This week we honor the Holy Family, and find a twelve-year-old in his Father’s house while his parents search in anguish — a family that is holy, and still has to seek one another out.",
+      "reflectionText": "",
+      "reflectionLink": "",
+      "firstReading": "1 Samuel 1:20-22, 24-28",
+      "secondReading": "1 John 3:1-2, 21-24"
     }
   }
 }
