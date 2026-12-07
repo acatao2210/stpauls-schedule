@@ -1,5 +1,6 @@
 import { db } from "./firebase-config.js";
 import { track } from "./analytics.js";
+import { monthLabel as monthLabelFor } from "./dates.js";
 import {
   doc,
   getDoc,
@@ -142,14 +143,6 @@ function markFormStarted(trigger) {
   if (formStarted) return;
   formStarted = true;
   track("form_started", { month: activeMonth || "unknown", trigger });
-}
-
-function monthLabelFor(yearMonth) {
-  const [y, m] = yearMonth.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
 }
 
 function buildDateRows() {

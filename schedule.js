@@ -2,6 +2,7 @@ import { db } from "./firebase-config.js";
 import { liturgicalColor, parseIsoDate } from "./liturgical.js";
 import { buildDisplayNames, displayName } from "./names.js";
 import { ROLE_LIST } from "./roles.js";
+import { monthLabel } from "./dates.js";
 import {
   collection,
   getDocs,
@@ -29,14 +30,6 @@ function hideLoading() {
 function showEmpty() {
   hideLoading();
   if (emptyCard) emptyCard.hidden = false;
-}
-
-function monthLabel(yearMonth) {
-  const [y, m] = yearMonth.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
 }
 
 function withTimeout(promise, ms, label) {

@@ -8,6 +8,7 @@ import { app, db } from "./firebase-config.js";
 import { buildWeeksForMonth, usccbUrl } from "./liturgical.js";
 import { ROLE_LIST, ROLE_SLOTS, ROTATION_EXEMPT_ROLES } from "./roles.js";
 import { isAllowedAdmin, adminErrorHint } from "./admins.js";
+import { monthLabel as monthLabelLong, formatShortDate } from "./dates.js";
 import {
   getAuth,
   signInWithEmailAndPassword,
@@ -1129,13 +1130,10 @@ function setMonthStatus(message, kind) {
   if (kind === "error") monthStatus.classList.add("roster-status-error");
 }
 
+// Thin wrapper so the ~20 call sites below keep the "(none)" placeholder
+// this page has always shown for a month that isn't set.
 function monthLabel(yearMonth) {
-  if (!yearMonth) return "(none)";
-  const [y, m] = yearMonth.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
+  return yearMonth ? monthLabelLong(yearMonth) : "(none)";
 }
 
 async function loadActiveMonth() {
@@ -1359,11 +1357,6 @@ async function toggleWeekPublished(month, date) {
 // loaded for the month in question (see refreshDashboard's load order).
 function getMonthWeekDates() {
   return currentMonthWeeks.map((w) => w.date).slice().sort();
-}
-
-function formatShortDate(iso) {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 // Whether every summary cell is pinned open (via the "Expand all" button).

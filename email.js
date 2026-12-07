@@ -1,6 +1,7 @@
 import { app, db } from "./firebase-config.js";
 import { buildDisplayNames, displayName } from "./names.js";
 import { isAllowedAdmin, adminErrorHint } from "./admins.js";
+import { monthLabel, usccbCodeFor, campaignCodeFor } from "./dates.js";
 import {
   getAuth,
   signInWithEmailAndPassword,
@@ -94,11 +95,6 @@ const SCHEDULE_URL = "https://acatao2210.github.io/stpauls-schedule/schedule.htm
 // Campaign is weekly_YYMMDD for the Sunday in question — note that's a
 // different digit order from usccbCodeFor's MMDDYY, so the two aren't
 // interchangeable.
-function campaignCodeFor(iso) {
-  const [y, m, d] = iso.split("-");
-  return `${y.slice(2)}${m}${d}`;
-}
-
 function trackedScheduleUrl(iso) {
   const params = new URLSearchParams({
     utm_source: "email",
@@ -208,16 +204,6 @@ function setSaveStatus(message, kind) {
 
 // USCCB's daily-readings URLs are keyed by MMDDYY. Derived from the ISO date
 // rather than stored, so it can't drift out of step with the date itself.
-function usccbCodeFor(iso) {
-  const [y, m, d] = iso.split("-");
-  return `${m}${d}${y.slice(2)}`;
-}
-
-function monthLabel(yearMonth) {
-  const [y, m] = yearMonth.split("-").map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
-}
-
 // Rebuilt whenever the known set of names changes (roster load, month
 // switch), since a name present only in one month's schedule still has to
 // be considered when deciding what's ambiguous.
