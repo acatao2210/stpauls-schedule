@@ -1,5 +1,6 @@
 import { app, db } from "./firebase-config.js";
 import { buildDisplayNames, displayName } from "./names.js";
+import { isAllowedAdmin, adminErrorHint } from "./admins.js";
 import {
   getAuth,
   signInWithEmailAndPassword,
@@ -40,10 +41,7 @@ import {
 // ---------------------------------------------------------------------------
 const auth = getAuth(app);
 
-// Same allowlist as admin.js and firestore.rules — keep all three in sync.
-// This copy is UX only; Firestore itself is what actually refuses writes
-// from an account that isn't on the list.
-const ALLOWED_ADMIN_EMAILS = ["acatao2210@gmail.com"];
+// Admin allowlist lives in admins.js — see the import at the top.
 
 const loginWrap = document.getElementById("loginWrap");
 const loginCard = document.getElementById("loginCard");
@@ -154,7 +152,7 @@ let booted = false;
 
 onAuthStateChanged(auth, async (user) => {
   if (user) {
-    if (!ALLOWED_ADMIN_EMAILS.includes(user.email)) {
+    if (!isAllowedAdmin(user.email)) {
       console.warn("[auth] Signed-in account is not on the admin allowlist; signing out");
       loginError.textContent = "This Google account isn't authorized for admin access.";
       loginError.hidden = false;
@@ -168,7 +166,10 @@ onAuthStateChanged(auth, async (user) => {
       booted = true;
       loadMonths().catch((err) => {
         console.error("[email] Couldn't load months:", err.message);
-        setLoadStatus("Couldn't load the schedule: " + err.message, "error");
+        setLoadStatus(
+          "Couldn't load the schedule: " + err.message + adminErrorHint(err, auth.currentUser?.email),
+          "error"
+        );
       });
     }
   } else {

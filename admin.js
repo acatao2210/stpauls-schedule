@@ -7,6 +7,7 @@
 import { app, db } from "./firebase-config.js";
 import { buildWeeksForMonth, usccbUrl } from "./liturgical.js";
 import { ROLE_LIST, ROLE_SLOTS, ROTATION_EXEMPT_ROLES } from "./roles.js";
+import { isAllowedAdmin, adminErrorHint } from "./admins.js";
 import {
   getAuth,
   signInWithEmailAndPassword,
@@ -256,16 +257,11 @@ signOutBtn.addEventListener("click", () => {
   signOut(auth);
 });
 
-// Client-side allowlist check. This is a convenience/UX layer only — the
-// real enforcement is in firestore.rules (any signed-in Google account can
-// reach this far, but Firestore itself rejects reads/writes from anyone
-// not on the allowlist there). Keep this list in sync with the one in
-// firestore.rules.
-const ALLOWED_ADMIN_EMAILS = ["acatao2210@gmail.com"];
+// Admin allowlist lives in admins.js — see the import at the top.
 
 onAuthStateChanged(auth, async (user) => {
   if (user) {
-    if (!ALLOWED_ADMIN_EMAILS.includes(user.email)) {
+    if (!isAllowedAdmin(user.email)) {
       console.warn("[auth] Signed-in account is not on the admin allowlist; signing out");
       loginError.textContent = "This Google account isn't authorized for admin access.";
       loginError.hidden = false;
@@ -1968,7 +1964,8 @@ async function refreshDashboard() {
     console.log(`[dashboard] Refresh complete: ${currentItems.length} items loaded`);
   } catch (err) {
     console.error("[dashboard] Refresh failed:", err.message);
-    dashboardError.textContent = "Failed to load data: " + err.message;
+    dashboardError.textContent =
+      "Failed to load data: " + err.message + adminErrorHint(err, auth.currentUser?.email);
     dashboardError.hidden = false;
     summaryLine.textContent = "";
   }

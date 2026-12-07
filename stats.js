@@ -1,5 +1,6 @@
 import { app, db } from "./firebase-config.js";
 import { ROLE_LIST, ROLE_SLOTS } from "./roles.js";
+import { isAllowedAdmin, adminErrorHint } from "./admins.js";
 import {
   getAuth,
   signInWithEmailAndPassword,
@@ -36,7 +37,7 @@ import {
 // warning rather than silently dragging every rate down.
 // ---------------------------------------------------------------------------
 const auth = getAuth(app);
-const ALLOWED_ADMIN_EMAILS = ["acatao2210@gmail.com"];
+// Admin allowlist lives in admins.js — see the import at the top.
 
 const loginCard = document.getElementById("loginCard");
 const loginForm = document.getElementById("loginForm");
@@ -102,7 +103,7 @@ let booted = false;
 
 onAuthStateChanged(auth, (user) => {
   if (user) {
-    if (!ALLOWED_ADMIN_EMAILS.includes(user.email)) {
+    if (!isAllowedAdmin(user.email)) {
       console.warn("[auth] Not on the admin allowlist; signing out");
       loginError.textContent = "This Google account isn't authorized for admin access.";
       loginError.hidden = false;
@@ -718,7 +719,8 @@ async function run() {
     renderTable();
   } catch (err) {
     console.error("[stats] Failed:", err.message);
-    statsError.textContent = "Couldn't load stats: " + err.message;
+    statsError.textContent =
+      "Couldn't load stats: " + err.message + adminErrorHint(err, auth.currentUser?.email);
     statsError.hidden = false;
   } finally {
     refreshBtn.disabled = false;
