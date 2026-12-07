@@ -13,6 +13,42 @@
 // anyone west of Greenwich — turning "Sunday, August 2" into August 1.
 // ---------------------------------------------------------------------------
 
+/** The month we're in now, as "YYYY-MM". `today` is injectable for tests. */
+export function currentMonthKey(today = new Date()) {
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+}
+
+/**
+ * The `n` calendar months ending with the current one, oldest first.
+ * recentMonths(3) in December 2026 -> ["2026-10", "2026-11", "2026-12"]
+ *
+ * Deliberately computed from the clock rather than from whichever months
+ * happen to exist in Firestore. Taking "the 12 most recent months on record"
+ * silently slides the window into the future the moment next year's dates are
+ * created, dropping real recent months off the back of it.
+ *
+ * Handles year boundaries via Date's own month arithmetic: month -1 in
+ * January rolls back to December of the previous year.
+ */
+export function recentMonths(n, today = new Date()) {
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  return out;
+}
+
+/**
+ * Drops months that haven't happened yet. A backward-looking statistic can't
+ * include a month nobody could have served in or submitted for — counting
+ * next year's empty months would quietly depress everyone's response rate.
+ */
+export function withoutFutureMonths(months, today = new Date()) {
+  const now = currentMonthKey(today);
+  return months.filter((m) => m <= now);
+}
+
 /** "2026-08" -> "August 2026". Empty string for a missing month. */
 export function monthLabel(yearMonth) {
   if (!yearMonth) return "";

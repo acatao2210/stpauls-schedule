@@ -5,7 +5,11 @@ import { ROLE_LIST } from "./roles.js";
 import { computeStats } from "./stats-metrics.js";
 import { isAllowedAdmin, adminErrorHint } from "./admins.js";
 // Aliased: this page wants the short form ("Aug 2026") in its tables.
-import { monthLabelShort as monthLabel } from "./dates.js";
+import {
+  monthLabelShort as monthLabel,
+  recentMonths,
+  withoutFutureMonths,
+} from "./dates.js";
 import {
   getAuth,
   signInWithEmailAndPassword,
@@ -451,16 +455,27 @@ async function run() {
       if (weeks.length) weeksByMonth.set(snap.id, weeks);
     });
 
-    // Newest first, then take the window; sorted back to ascending so the
-    // detail table reads forwards in time.
-    const allMonths = [...weeksByMonth.keys()].sort((a, b) => b.localeCompare(a));
-    const monthsInRange = (isAllTime ? allMonths : allMonths.slice(0, Number(rangeValue)))
+    // The window is measured from today's date, not from whichever months
+    // happen to exist. Taking "the 12 most recent months on record" slid the
+    // window into the future as soon as next year's dates were created,
+    // quietly dropping real recent months off the back of it.
+    //
+    // Future months are excluded from every range, "all time" included: a
+    // month nobody could have served in or submitted for yet would otherwise
+    // count toward monthsOpen and depress everyone's response rate.
+    const existing = withoutFutureMonths([...weeksByMonth.keys()]);
+    const monthsInRange = (
+      isAllTime ? existing : recentMonths(Number(rangeValue)).filter((m) => weeksByMonth.has(m))
+    )
       .slice()
       .sort((a, b) => a.localeCompare(b));
 
     if (!monthsInRange.length) {
-      summaryLine.textContent = "No months are set up yet.";
+      summaryLine.textContent = isAllTime
+        ? "No months are set up yet."
+        : `Nothing to show — no months are set up in the last ${rangeValue} months. Try a wider range.`;
       tableCard.hidden = true;
+      detailCard.hidden = true;
       return;
     }
 
