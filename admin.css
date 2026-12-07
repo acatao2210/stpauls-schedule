@@ -780,3 +780,62 @@
   color: #CFCABA;
   font-size: 0.9rem;
 }
+
+/* ---------------- Role template editor ---------------- */
+
+.template-role-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.admin-page .template-role-row input.template-role-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.admin-page .template-role-row input.template-role-slots {
+  width: 68px;
+  flex-shrink: 0;
+  margin: 0;
+  text-align: center;
+}
+
+.template-role-times {
+  color: var(--muted);
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.template-role-remove {
+  flex-shrink: 0;
+  border: 1px solid #DDD8CC;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 7px 11px;
+  cursor: pointer;
+}
+
+.template-role-remove:hover { border-color: var(--danger); color: var(--danger); }
+
+.add-role-btn {
+  border: 1px dashed #C3BCA8;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--green);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.add-role-btn:hover { border-color: var(--gold); background: rgba(201, 168, 76, 0.06); }

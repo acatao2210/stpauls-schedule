@@ -222,6 +222,15 @@ const addDayDate = document.getElementById("addDayDate");
 const addDayTitle = document.getElementById("addDayTitle");
 const addDayBtn = document.getElementById("addDayBtn");
 const importTemplatesBtn = document.getElementById("importTemplatesBtn");
+const roleTemplatesMeta = document.getElementById("roleTemplatesMeta");
+const templateSelect = document.getElementById("templateSelect");
+const templateEditor = document.getElementById("templateEditor");
+const templateName = document.getElementById("templateName");
+const templateRoles = document.getElementById("templateRoles");
+const addTemplateRoleBtn = document.getElementById("addTemplateRoleBtn");
+const saveTemplateBtn = document.getElementById("saveTemplateBtn");
+const deleteTemplateBtn = document.getElementById("deleteTemplateBtn");
+const templateStatus = document.getElementById("templateStatus");
 const addDayStatus = document.getElementById("addDayStatus");
 
 // ---------------------------------------------------------------------------
@@ -1191,6 +1200,7 @@ async function loadRoleTemplates() {
     roleTemplates = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     roleTemplates.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     console.log(`[roles] Loaded ${roleTemplates.length} role template(s)`);
+    renderTemplateSelect(editingTemplateId || "");
   } catch (err) {
     // Non-fatal: without templates every date just uses the standard roles.
     console.warn("[roles] Couldn't load role templates:", err.message);
@@ -2302,6 +2312,228 @@ importTemplatesBtn?.addEventListener("click", async () => {
   } finally {
     importTemplatesBtn.disabled = false;
     importTemplatesBtn.textContent = original;
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Role template editor
+//
+// Templates are built and edited here rather than by hand-editing JSON. The
+// starter file is still importable as a shortcut, but it's a convenience, not
+// the way in.
+//
+// Editing a template deliberately does NOT touch dates it has already been
+// applied to: those hold a snapshot (see applyRoleTemplate), so a liturgy
+// that has already happened is never rewritten underneath you.
+// ---------------------------------------------------------------------------
+let editingTemplateId = null;  // null = nothing open, "" = a new one
+
+function setTemplateStatus(message, kind) {
+  if (!templateStatus) return;
+  templateStatus.hidden = false;
+  templateStatus.textContent = message;
+  templateStatus.classList.remove("roster-status-success", "roster-status-error");
+  if (kind === "success") templateStatus.classList.add("roster-status-success");
+  if (kind === "error") templateStatus.classList.add("roster-status-error");
+}
+
+// Doc ids are slugs so they read sensibly in the Firebase console. Generated
+// once on create and then left alone — renaming a template must not orphan
+// the old document and strand the dates pointing at it.
+function slugify(name) {
+  return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function renderTemplateSelect(selectedId = "") {
+  if (!templateSelect) return;
+  templateSelect.innerHTML = "";
+
+  const blank = document.createElement("option");
+  blank.value = "__none__";
+  blank.textContent = "— choose a template to edit —";
+  templateSelect.appendChild(blank);
+
+  const create = document.createElement("option");
+  create.value = "";
+  create.textContent = "+ New template";
+  templateSelect.appendChild(create);
+
+  for (const t of roleTemplates) {
+    const opt = document.createElement("option");
+    opt.value = t.id;
+    opt.textContent = t.name || t.id;
+    templateSelect.appendChild(opt);
+  }
+  templateSelect.value = selectedId || "__none__";
+
+  if (roleTemplatesMeta) {
+    const n = roleTemplates.length;
+    roleTemplatesMeta.textContent = n ? `${n} template${n === 1 ? "" : "s"}` : "none yet";
+  }
+}
+
+// One editable row per role: name, how many are needed, and a remove button.
+function addTemplateRoleRow(role = { name: "", slots: 1 }) {
+  const row = document.createElement("div");
+  row.className = "template-role-row";
+
+  const nameInputEl = document.createElement("input");
+  nameInputEl.type = "text";
+  nameInputEl.className = "template-role-name";
+  nameInputEl.placeholder = "e.g. Candle Bearer";
+  nameInputEl.value = role.name || "";
+
+  const slotsInput = document.createElement("input");
+  slotsInput.type = "number";
+  slotsInput.className = "template-role-slots";
+  slotsInput.min = "1";
+  slotsInput.max = "20";
+  slotsInput.value = String(role.slots || 1);
+  slotsInput.setAttribute("aria-label", "How many people");
+
+  const times = document.createElement("span");
+  times.className = "template-role-times";
+  times.textContent = "×";
+
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "template-role-remove";
+  remove.textContent = "Remove";
+  remove.addEventListener("click", () => row.remove());
+
+  row.appendChild(nameInputEl);
+  row.appendChild(times);
+  row.appendChild(slotsInput);
+  row.appendChild(remove);
+  templateRoles.appendChild(row);
+  return nameInputEl;
+}
+
+function openTemplate(id) {
+  editingTemplateId = id;
+  templateRoles.innerHTML = "";
+
+  if (id === "") {
+    // New: start from the standard three so the common case is a tweak
+    // rather than typing everything from nothing.
+    templateName.value = "";
+    for (const r of defaultRoles()) addTemplateRoleRow(r);
+  } else {
+    const tpl = roleTemplates.find((t) => t.id === id);
+    if (!tpl) return;
+    templateName.value = tpl.name || "";
+    for (const r of tpl.roles || []) addTemplateRoleRow(r);
+    if (!(tpl.roles || []).length) addTemplateRoleRow();
+  }
+
+  templateEditor.hidden = false;
+  deleteTemplateBtn.hidden = id === "";
+  templateStatus.hidden = true;
+}
+
+function readTemplateRoles() {
+  const out = [];
+  const seen = new Set();
+  for (const row of templateRoles.querySelectorAll(".template-role-row")) {
+    const name = row.querySelector(".template-role-name").value.trim();
+    if (!name) continue;                 // blank rows are just ignored
+    if (seen.has(name)) continue;        // a duplicate would double-count
+    seen.add(name);
+    const raw = parseInt(row.querySelector(".template-role-slots").value, 10);
+    out.push({ name, slots: Number.isInteger(raw) && raw > 0 ? Math.min(raw, 20) : 1 });
+  }
+  return out;
+}
+
+templateSelect?.addEventListener("change", () => {
+  const value = templateSelect.value;
+  if (value === "__none__") {
+    templateEditor.hidden = true;
+    editingTemplateId = null;
+    return;
+  }
+  openTemplate(value);
+});
+
+addTemplateRoleBtn?.addEventListener("click", () => {
+  const input = addTemplateRoleRow();
+  input.focus();
+});
+
+saveTemplateBtn?.addEventListener("click", async () => {
+  const name = templateName.value.trim();
+  if (!name) {
+    setTemplateStatus("Give the template a name first.", "error");
+    return;
+  }
+  const roles = readTemplateRoles();
+  if (!roles.length) {
+    setTemplateStatus("Add at least one role.", "error");
+    return;
+  }
+
+  // Keep the id stable across renames; only generate one on create.
+  let id = editingTemplateId;
+  if (!id) {
+    id = slugify(name) || `template-${Date.now()}`;
+    if (roleTemplates.some((t) => t.id === id)) {
+      setTemplateStatus(`There's already a template called “${name}”. Pick a different name.`, "error");
+      return;
+    }
+  }
+
+  saveTemplateBtn.disabled = true;
+  saveTemplateBtn.textContent = "Saving…";
+  try {
+    await setDoc(doc(db, "roleTemplates", id), { name, roles });
+    await loadRoleTemplates();
+    renderTemplateSelect(id);
+    editingTemplateId = id;
+    deleteTemplateBtn.hidden = false;
+    // The Roles column's picker lists templates, so it has to be rebuilt.
+    renderMonthWeeks(monthInput.value);
+    setTemplateStatus(
+      `✓ Saved “${name}” with ${roles.length} role${roles.length === 1 ? "" : "s"}.`,
+      "success"
+    );
+  } catch (err) {
+    console.error("[roles] Failed to save template:", err.message);
+    setTemplateStatus("Couldn't save that template: " + err.message, "error");
+  } finally {
+    saveTemplateBtn.disabled = false;
+    saveTemplateBtn.textContent = "Save template";
+  }
+});
+
+deleteTemplateBtn?.addEventListener("click", async () => {
+  if (!editingTemplateId) return;
+  const tpl = roleTemplates.find((t) => t.id === editingTemplateId);
+  const label = tpl?.name || editingTemplateId;
+
+  if (
+    !confirm(
+      `Delete the “${label}” template?\n\n` +
+        `Dates you've already applied it to keep their roles — they hold their own copy. ` +
+        `You just won't be able to apply this one to anything new.`
+    )
+  ) {
+    return;
+  }
+
+  deleteTemplateBtn.disabled = true;
+  try {
+    await deleteDoc(doc(db, "roleTemplates", editingTemplateId));
+    await loadRoleTemplates();
+    editingTemplateId = null;
+    templateEditor.hidden = true;
+    renderTemplateSelect();
+    renderMonthWeeks(monthInput.value);
+    setTemplateStatus(`✓ Deleted “${label}”.`, "success");
+  } catch (err) {
+    console.error("[roles] Failed to delete template:", err.message);
+    setTemplateStatus("Couldn't delete that template: " + err.message, "error");
+  } finally {
+    deleteTemplateBtn.disabled = false;
   }
 });
 

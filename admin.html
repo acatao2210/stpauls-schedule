@@ -176,10 +176,47 @@
             <input type="text" id="addDayTitle" placeholder="e.g. Christmas Eve, Easter Vigil" />
           </div>
           <button id="addDayBtn" class="submit-btn secondary small">Add day</button>
-          <button id="importTemplatesBtn" class="submit-btn secondary small">Import role templates</button>
+          <button id="importTemplatesBtn" class="submit-btn secondary small">Load starter templates</button>
         </div>
         <p class="hint">For days beyond the regular Sundays &mdash; Christmas, Holy Week, or any other special liturgical day that needs its own availability and schedule. Added days show up on the public form and in the weekly summary/schedule below just like a Sunday does, and survive clicking <strong>Reset schedule</strong>.</p>
         <p id="addDayStatus" class="hint" hidden></p>
+      </div>
+    </details>
+
+    <details class="card collapsible-card" id="roleTemplatesDetails">
+      <summary class="collapsible-header">
+        <span class="collapsible-chevron" aria-hidden="true">&#9654;</span>
+        <span class="collapsible-title">Role templates</span>
+        <span id="roleTemplatesMeta" class="collapsible-meta"></span>
+      </summary>
+      <div class="collapsible-body">
+        <p class="hint">Role sets for liturgies that don&rsquo;t use the standard three &mdash; the Triduum, Christmas. Build one here, then pick it in the <strong>Roles</strong> column of the Availability month table for the date it applies to.</p>
+
+        <div class="field compact">
+          <label for="templateSelect">Template</label>
+          <select id="templateSelect"></select>
+        </div>
+
+        <div id="templateEditor" hidden>
+          <div class="field compact">
+            <label for="templateName">Name</label>
+            <input type="text" id="templateName" placeholder="e.g. Easter Vigil" />
+          </div>
+
+          <div class="field compact">
+            <label>Roles and how many of each</label>
+            <div id="templateRoles"></div>
+            <button type="button" id="addTemplateRoleBtn" class="add-role-btn">+ Add a role</button>
+          </div>
+
+          <div class="controls-row">
+            <button type="button" id="saveTemplateBtn" class="submit-btn small">Save template</button>
+            <button type="button" id="deleteTemplateBtn" class="submit-btn danger small">Delete template</button>
+          </div>
+          <p class="hint field-note">Editing a template doesn&rsquo;t change dates it has already been applied to &mdash; those keep the roles they were given, so a liturgy that has happened is never rewritten. Re-apply it to a date if you want the new version.</p>
+        </div>
+
+        <p id="templateStatus" class="hint" hidden></p>
       </div>
     </details>
 

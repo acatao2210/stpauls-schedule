@@ -132,13 +132,19 @@ Each row also has a **Pre-Cana** checkbox — a note-to-self that a given Sunday
 
 Most dates use Lector, Extraordinary Minister and Collector. The Triduum doesn't — the Easter Vigil wants seven readers and candle bearers, Good Friday has no collection at all. The **Roles** column in the Availability month table handles this.
 
-1. Click **Import role templates** once. This reads `role-templates.json` from the site and writes it to Firestore's `roleTemplates` collection. Ships with Holy Thursday, Good Friday, Easter Vigil and Christmas Vigil.
-2. For a Triduum date, pick the matching template in its **Roles** column. The column shows the resulting set underneath (`Lector ×7, Candle Bearer ×4, …`).
+Build the role sets in the **Role templates** card, then apply them to dates:
+
+1. Open **Role templates**, choose **+ New template**, name it, and add roles with the number of people each needs. A new template starts from the standard three so you're usually tweaking rather than typing from scratch. Blank rows and duplicate names are ignored, so you can leave a half-finished row and it won't save.
+2. For a Triduum date, pick the template in its **Roles** column in the Availability month table. The column shows the resulting set underneath (`Lector ×7, Candle Bearer ×4, …`).
 3. Set it back to **Standard** to restore the usual three.
+
+**Load starter templates** (in the Availability month card) is an optional shortcut that seeds four worked examples — Holy Thursday, Good Friday, Easter Vigil, Christmas Vigil — from `role-templates.json`. Use it to avoid typing them out, then edit them in the card like any other. You never have to touch the JSON.
+
+Renaming a template keeps its underlying id, so dates already pointing at it aren't orphaned. Deleting one leaves applied dates untouched — they hold their own copy; you just can't apply that template to anything new.
 
 Custom roles **replace** the standard set rather than adding to them — that's what lets Good Friday drop the Collector. They flow through everywhere: the admin schedule grid grows rows for the extra roles (showing `—` for dates that don't use them), auto-assign fills them, the public schedule renders those days as their own block beneath the month's table, and the Sunday checklist lists them.
 
-⚠️ **The shipped templates are a starting point, not parish practice.** I drew the role names and counts from the usual shape of these liturgies; check them against how St. Paul's actually celebrates the Triduum before relying on them. To change one, edit `role-templates.json` and re-import, or edit the `roleTemplates` collection directly in the Firebase console.
+⚠️ **The starter templates are a guess, not parish practice.** I drew the role names and counts from the usual shape of these liturgies; check them against how St. Paul's actually celebrates the Triduum and edit them in the Role templates card before relying on them.
 
 Two deliberate behaviours worth knowing:
 
